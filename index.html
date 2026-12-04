@@ -175,33 +175,6 @@
       white-space: nowrap;
     }
 
-    .item-actions {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      flex-shrink: 0;
-    }
-
-    .mini-act-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      cursor: pointer;
-      padding: 3px 5px;
-      border-radius: 6px;
-    }
-
-    .mini-act-btn:hover {
-      color: var(--text-main);
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .mini-act-btn.del:hover {
-      color: #ff8a95;
-      background: rgba(255, 100, 120, 0.14);
-    }
-
     .badge {
       background: #282a2e;
       color: var(--text-muted);
@@ -762,7 +735,7 @@
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-    import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
     if (window.pdfjsLib) {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -793,12 +766,15 @@
     let state = {
       courses: JSON.parse(localStorage.getItem('fb_ai_courses')) || DEFAULT_COURSES,
       activeCourseId: localStorage.getItem('fb_ai_active_course') || 'c1',
-      chats: JSON.parse(localStorage.getItem('fb_ai_chats')) || [],
+      courseChats: JSON.parse(localStorage.getItem('fb_ai_course_chats')) || {},
+      allChats: JSON.parse(localStorage.getItem('fb_ai_all_chats')) || [],
       lectures: JSON.parse(localStorage.getItem('fb_ai_lectures')) || [],
+      chatMode: 'course',
       activeChatId: null,
       quickFiles: [],
       isGenerating: false,
       contextTarget: null,
+      lastLocalWriteAt: 0,
       settings: {
         apiKeys: initialKeys,
         apiKey: initialKeys[0] || '',
@@ -901,43 +877,64 @@
       sendBtn.classList.toggle('ready', hasInput && !state.isGenerating);
     };
 
+    function applyRemoteData(remote) {
+      if (!remote) return;
+      if (Array.isArray(remote.courses) && remote.courses.length) state.courses = remote.courses;
+      if (remote.activeCourseId) state.activeCourseId = remote.activeCourseId;
+      if (remote.courseChats && typeof remote.courseChats === 'object') state.courseChats = remote.courseChats;
+      if (Array.isArray(remote.allChats)) state.allChats = remote.allChats;
+      if (Array.isArray(remote.lectures)) state.lectures = remote.lectures;
+      if (remote.settings) {
+        const remoteKeys = Array.isArray(remote.settings.apiKeys) && remote.settings.apiKeys.length
+          ? remote.settings.apiKeys.slice(0, 5)
+          : (remote.settings.apiKey ? [remote.settings.apiKey] : state.settings.apiKeys);
+        state.settings = {
+          apiKeys: remoteKeys,
+          apiKey: remoteKeys[0] || '',
+          geminiModel: remote.settings.geminiModel || state.settings.geminiModel || 'gemini-3.5-flash-lite'
+        };
+      }
+      localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
+      localStorage.setItem('fb_ai_active_course', state.activeCourseId);
+      localStorage.setItem('fb_ai_course_chats', JSON.stringify(state.courseChats));
+      localStorage.setItem('fb_ai_all_chats', JSON.stringify(state.allChats));
+      localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
+      localStorage.setItem('fb_ai_settings', JSON.stringify(state.settings));
+    }
+
     async function loadFromFirebase() {
       if (!firebaseConnected || !workspaceDocRef) return;
       try {
         const snap = await getDoc(workspaceDocRef);
         if (snap.exists()) {
-          const remote = snap.data();
-          if (Array.isArray(remote.courses) && remote.courses.length) state.courses = remote.courses;
-          if (remote.activeCourseId) state.activeCourseId = remote.activeCourseId;
-          if (Array.isArray(remote.chats)) state.chats = remote.chats;
-          if (Array.isArray(remote.lectures)) state.lectures = remote.lectures;
-          if (remote.settings) {
-            const remoteKeys = Array.isArray(remote.settings.apiKeys) && remote.settings.apiKeys.length
-              ? remote.settings.apiKeys.slice(0, 5)
-              : (remote.settings.apiKey ? [remote.settings.apiKey] : state.settings.apiKeys);
-            state.settings = {
-              apiKeys: remoteKeys,
-              apiKey: remoteKeys[0] || '',
-              geminiModel: remote.settings.geminiModel || state.settings.geminiModel || 'gemini-3.5-flash-lite'
-            };
-          }
-          localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
-          localStorage.setItem('fb_ai_active_course', state.activeCourseId);
-          localStorage.setItem('fb_ai_chats', JSON.stringify(state.chats));
-          localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
-          localStorage.setItem('fb_ai_settings', JSON.stringify(state.settings));
+          applyRemoteData(snap.data());
         }
       } catch (err) {
         console.warn('Firebase load error:', err);
       }
     }
 
+    function startRealtimeSync() {
+      if (!firebaseConnected || !workspaceDocRef) return;
+      onSnapshot(workspaceDocRef, snap => {
+        if (!snap.exists() || state.isGenerating) return;
+        const remote = snap.data();
+        if (remote.updatedAt && remote.updatedAt <= state.lastLocalWriteAt) return;
+        applyRemoteData(remote);
+        renderAll();
+      });
+    }
+
     async function saveAll() {
       localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
       localStorage.setItem('fb_ai_active_course', state.activeCourseId);
-      localStorage.setItem('fb_ai_chats', JSON.stringify(state.chats));
+      localStorage.setItem('fb_ai_course_chats', JSON.stringify(state.courseChats));
+      localStorage.setItem('fb_ai_all_chats', JSON.stringify(state.allChats));
       localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
       localStorage.setItem('fb_ai_settings', JSON.stringify(state.settings));
+
+      const nowTs = Date.now();
+      state.lastLocalWriteAt = nowTs;
 
       if (firebaseConnected && workspaceDocRef) {
         try {
@@ -945,10 +942,11 @@
           await setDoc(workspaceDocRef, {
             courses: state.courses,
             activeCourseId: state.activeCourseId,
-            chats: state.chats,
+            courseChats: state.courseChats,
+            allChats: state.allChats,
             lectures: state.lectures,
             settings: state.settings,
-            updatedAt: Date.now()
+            updatedAt: nowTs
           }, { merge: true });
           document.getElementById('syncStatus').textContent = 'Firebase Saved';
         } catch (err) {
@@ -1113,8 +1111,8 @@
           await saveAll();
           renderAll();
         }
-      } else if (target.type === 'chat') {
-        const chat = state.chats.find(c => c.id === target.id);
+      } else if (target.type === 'allChat') {
+        const chat = state.allChats.find(c => c.id === target.id);
         if (!chat) return;
         const nextName = prompt('Rename item:', chat.title);
         if (nextName && nextName.trim()) {
@@ -1144,17 +1142,17 @@
         }
         state.courses = state.courses.filter(c => c.id !== target.id);
         state.lectures = state.lectures.filter(l => l.courseId !== target.id);
-        state.chats = state.chats.filter(ch => ch.courseId !== target.id);
+        delete state.courseChats[target.id];
         if (state.activeCourseId === target.id) {
           state.activeCourseId = state.courses[0].id;
-          state.activeChatId = null;
+          if (state.chatMode === 'course') state.activeChatId = null;
         }
         await saveAll();
         renderAll();
-      } else if (target.type === 'chat') {
+      } else if (target.type === 'allChat') {
         if (!confirm('Are you sure you want to delete this item?')) return;
-        state.chats = state.chats.filter(c => c.id !== target.id);
-        if (state.activeChatId === target.id) {
+        state.allChats = state.allChats.filter(c => c.id !== target.id);
+        if (state.chatMode === 'all' && state.activeChatId === target.id) {
           state.activeChatId = null;
         }
         await saveAll();
@@ -1177,28 +1175,13 @@
       return state.lectures.filter(l => l.courseId === courseId);
     }
 
-    window.renameChatItem = async (e, chatId) => {
-      e.stopPropagation();
-      const chat = state.chats.find(c => c.id === chatId);
-      if (!chat) return;
-      const nextName = prompt('Rename item:', chat.title);
-      if (nextName && nextName.trim()) {
-        chat.title = nextName.trim();
-        await saveAll();
-        renderAll();
+    function getActiveChat() {
+      if (state.chatMode === 'all') {
+        return state.allChats.find(c => c.id === state.activeChatId) || null;
       }
-    };
-
-    window.deleteChatItem = async (e, chatId) => {
-      e.stopPropagation();
-      if (!confirm('Are you sure you want to delete this item?')) return;
-      state.chats = state.chats.filter(c => c.id !== chatId);
-      if (state.activeChatId === chatId) {
-        state.activeChatId = null;
-      }
-      await saveAll();
-      renderAll();
-    };
+      const list = state.courseChats[state.activeCourseId] || [];
+      return list.find(c => c.id === state.activeChatId) || list[0] || null;
+    }
 
     function renderAll() {
       const courseList = document.getElementById('courseList');
@@ -1207,7 +1190,7 @@
       for (const c of state.courses) {
         const lecs = getLecturesByCourse(c.id);
         const li = document.createElement('li');
-        li.className = 'list-item' + (c.id === state.activeCourseId ? ' active' : '');
+        li.className = 'list-item' + (state.chatMode === 'course' && c.id === state.activeCourseId ? ' active' : '');
         li.innerHTML = `<span class="item-label">${escapeHtml(c.name)}</span><span class="badge">${lecs.length}</span>`;
 
         bindLongPressAndRightClick(
@@ -1216,8 +1199,9 @@
           async () => {
             hideFloatingContextMenu();
             state.activeCourseId = c.id;
-            const courseChats = state.chats.filter(ch => ch.courseId === c.id);
-            state.activeChatId = courseChats.length ? courseChats[courseChats.length - 1].id : null;
+            state.chatMode = 'course';
+            const cChats = state.courseChats[c.id] || [];
+            state.activeChatId = cChats.length ? cChats[0].id : null;
             await saveAll();
             renderAll();
           }
@@ -1234,44 +1218,21 @@
 
       const allList = document.getElementById('allList');
       allList.innerHTML = '';
-      state.chats.slice().reverse().forEach(chat => {
+      state.allChats.slice().reverse().forEach(chat => {
         const li = document.createElement('li');
-        li.className = 'list-item' + (chat.id === state.activeChatId ? ' active' : '');
+        li.className = 'list-item' + (state.chatMode === 'all' && chat.id === state.activeChatId ? ' active' : '');
+        li.innerHTML = `<span class="item-label">${escapeHtml(chat.title)}</span>`;
 
-        const span = document.createElement('span');
-        span.className = 'item-label';
-        span.textContent = chat.title;
-        span.onclick = () => {
-          hideFloatingContextMenu();
-          if (chat.courseId) {
-            state.activeCourseId = chat.courseId;
+        bindLongPressAndRightClick(
+          li,
+          (px, py) => openFloatingContextMenu({ type: 'allChat', id: chat.id }, 'Rename', 'Delete', px, py),
+          () => {
+            hideFloatingContextMenu();
+            state.chatMode = 'all';
+            state.activeChatId = chat.id;
+            renderAll();
           }
-          state.activeChatId = chat.id;
-          renderAll();
-        };
-
-        const actions = document.createElement('span');
-        actions.className = 'item-actions';
-
-        const renameBtn = document.createElement('button');
-        renameBtn.type = 'button';
-        renameBtn.className = 'mini-act-btn';
-        renameBtn.title = 'Rename';
-        renameBtn.textContent = '✎';
-        renameBtn.onclick = e => renameChatItem(e, chat.id);
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'mini-act-btn del';
-        delBtn.title = 'Delete';
-        delBtn.textContent = '🗑';
-        delBtn.onclick = e => deleteChatItem(e, chat.id);
-
-        actions.appendChild(renameBtn);
-        actions.appendChild(delBtn);
-
-        li.appendChild(span);
-        li.appendChild(actions);
+        );
         allList.appendChild(li);
       });
 
@@ -1281,6 +1242,7 @@
 
     window.startNewChat = () => {
       hideFloatingContextMenu();
+      state.chatMode = 'all';
       state.activeChatId = null;
       state.quickFiles = [];
       document.getElementById('promptInput').value = '';
@@ -1295,6 +1257,7 @@
       const newC = { id: 'c_' + Date.now(), name: name.trim() };
       state.courses.push(newC);
       state.activeCourseId = newC.id;
+      state.chatMode = 'course';
       state.activeChatId = null;
       await saveAll();
       renderAll();
@@ -1514,7 +1477,7 @@
 
     function renderMessages() {
       const container = document.getElementById('messages');
-      const chat = state.chats.find(c => c.id === state.activeChatId);
+      const chat = getActiveChat();
       if (!chat || chat.messages.length === 0) {
         container.innerHTML = `
           <div class="empty-state">
@@ -1681,14 +1644,6 @@
       throw lastErr || new Error('All configured API keys failed.');
     }
 
-    async function autoTitleChatIfNeeded(chat, promptText, courseName) {
-      if (!chat.autoTitled && chat.title.endsWith('Question')) {
-        const clean = (promptText || '').replace(/\s+/g, ' ').trim();
-        chat.title = clean ? clean.slice(0, 32) : `${courseName} Topic`;
-        chat.autoTitled = true;
-      }
-    }
-
     window.sendMessage = async () => {
       if (state.isGenerating) return;
       const input = document.getElementById('promptInput');
@@ -1697,21 +1652,29 @@
 
       const activeCourse = getActiveCourse();
       const courseName = activeCourse ? activeCourse.name : 'Course';
+      const isCourseMode = state.chatMode === 'course';
 
-      let chat = state.chats.find(c => c.id === state.activeChatId);
+      let chat = getActiveChat();
       if (!chat) {
-        chat = {
-          id: 'chat_' + Date.now(),
-          title: `${courseName} Question`,
-          courseId: state.activeCourseId,
-          autoTitled: false,
-          messages: []
-        };
-        state.chats.push(chat);
-        state.activeChatId = chat.id;
+        if (isCourseMode) {
+          chat = {
+            id: `course_chat_${state.activeCourseId}`,
+            title: courseName,
+            messages: []
+          };
+          state.courseChats[state.activeCourseId] = [chat];
+          state.activeChatId = chat.id;
+        } else {
+          const clean = (rawText || '').replace(/\s+/g, ' ').trim();
+          chat = {
+            id: 'all_chat_' + Date.now(),
+            title: clean ? clean.slice(0, 32) : 'General Topic',
+            messages: []
+          };
+          state.allChats.push(chat);
+          state.activeChatId = chat.id;
+        }
       }
-
-      await autoTitleChatIfNeeded(chat, rawText, courseName);
 
       const displayPrompt = state.quickFiles.length > 0
         ? `${rawText || 'Solve question from attachment'}\n\n[Attachments: ${state.quickFiles.map(f => f.name).join(', ')}]`
@@ -1728,18 +1691,23 @@
       state.isGenerating = true;
       renderAll();
 
-      const lectures = getLecturesByCourse(state.activeCourseId);
+      const lectures = isCourseMode ? getLecturesByCourse(state.activeCourseId) : [];
       const contextText = buildCourseLectureContext(lectures, currentQuickFiles, rawText);
       const images = currentQuickFiles.filter(f => f.isImage && f.base64);
 
-      const systemPrompt = `You are a strict lecture-aligned exam and question solver for "${courseName}".
-Carefully search and match the exact methods, formulas, notation, and code style in the uploaded course lecture files below.
+      const systemPrompt = isCourseMode
+        ? `You are a strict lecture-aligned exam and question solver for "${courseName}".
+Solve questions strictly using the exact method, steps, formulas, notation, and code style taught by the instructor in the uploaded course lecture files below so the solution looks naturally written in the instructor's lecture style.
 - If the answer is practical code (MATLAB, Java, C++, Python, etc.), put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
 - Output ONLY the direct answer or required code/steps matching the lecture style.
 - Do NOT add conversational filler, intros, outros, or unrequested explanations.
 
 Uploaded Course Lecture Files:
-${contextText || 'No lecture files uploaded for this course yet.'}`;
+${contextText || 'No lecture files uploaded for this course yet.'}`
+        : `You are a helpful AI assistant. Answer the user's question directly and clearly.
+- If the answer is practical code, put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
+
+${contextText ? `Attached Files:\n${contextText}` : ''}`;
 
       const priorMessages = chat.messages.slice(0, -2);
       const userTurnText = rawText || 'Solve the question shown in the attached file or image strictly using the uploaded course lecture files.';
@@ -1803,6 +1771,7 @@ ${contextText || 'No lecture files uploaded for this course yet.'}`;
     renderAll();
     loadFromFirebase().then(() => {
       renderAll();
+      startRealtimeSync();
     });
   </script>
 </body>
