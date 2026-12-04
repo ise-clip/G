@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gemini</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --bg-main: #000000;
@@ -505,14 +508,9 @@
       font-size: 0.9rem;
     }
 
-    .btn-secondary {
-      background: #282a2e;
-      color: var(--text-main);
-      border: none;
-      padding: 9px 16px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-size: 0.9rem;
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
 
     .lecture-item {
@@ -581,7 +579,7 @@
     <div class="messages" id="messages">
       <div class="empty-state">
         <h2>How can I help?</h2>
-        <p>Upload your course lecture files inside the course folder and ask questions for lecture-based answers.</p>
+        <p>Upload PDF, Word, PowerPoint, code, or text lecture files inside each course and ask questions.</p>
       </div>
     </div>
 
@@ -601,7 +599,7 @@
         </button>
       </div>
 
-      <input type="file" id="quickFileInput" hidden multiple accept=".txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json" onchange="handleQuickFiles(event)" />
+      <input type="file" id="quickFileInput" hidden multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json,.csv,.xml" onchange="handleQuickFiles(event)" />
       <input type="file" id="cameraInput" hidden accept="image/*" capture="environment" onchange="handleImageFiles(event, 'Camera')" />
       <input type="file" id="galleryInput" hidden multiple accept="image/*" onchange="handleImageFiles(event, 'Gallery')" />
 
@@ -621,11 +619,11 @@
         <button class="icon-btn" onclick="closeModal('courseModal')">✕</button>
       </div>
       <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:14px;">
-        Upload lecture files for this course directly into Firebase. Questions will search inside these files strictly.
+        Upload PDF, Word (.docx), PowerPoint (.pptx), text, or code files for this course into Firebase.
       </p>
       <div style="margin-bottom:14px;">
-        <input type="file" id="courseFileInput" hidden multiple accept=".txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json" onchange="handleCourseFilesUpload(event)" />
-        <button class="btn-primary" onclick="document.getElementById('courseFileInput').click()">Upload Lecture Files</button>
+        <input type="file" id="courseFileInput" hidden multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json,.csv,.xml" onchange="handleCourseFilesUpload(event)" />
+        <button class="btn-primary" id="uploadCourseBtn" onclick="document.getElementById('courseFileInput').click()">Upload Lecture Files</button>
       </div>
       <div id="courseLecturesList"></div>
     </div>
@@ -654,6 +652,10 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyBdqFJ7N4dUzMfmy_PBKgsXe8jN5jYsyRM",
@@ -755,6 +757,72 @@
       } else {
         document.getElementById('syncStatus').textContent = 'Configure Firebase';
       }
+    }
+
+    async function extractPdfText(file) {
+      if (!window.pdfjsLib) return `[PDF file: ${file.name}]`;
+      const buffer = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
+      const pagesText = [];
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const line = content.items.map(item => item.str).join(' ').replace(/\s+/g, ' ').trim();
+        if (line) pagesText.push(`[Page ${p}] ${line}`);
+      }
+      return pagesText.join('\n\n') || `[Empty or scanned PDF: ${file.name}]`;
+    }
+
+    async function extractDocxText(file) {
+      if (!window.mammoth) return `[Word file: ${file.name}]`;
+      const buffer = await file.arrayBuffer();
+      const result = await window.mammoth.extractRawText({ arrayBuffer: buffer });
+      return (result.value || '').trim() || `[Word file: ${file.name}]`;
+    }
+
+    async function extractPptxText(file) {
+      if (!window.JSZip) return `[PowerPoint file: ${file.name}]`;
+      const buffer = await file.arrayBuffer();
+      const zip = await window.JSZip.loadAsync(buffer);
+      const slideNames = Object.keys(zip.files)
+        .filter(n => /^ppt\/slides\/slide\d+\.xml$/i.test(n))
+        .sort((a, b) => {
+          const na = parseInt(a.match(/\d+/)[0], 10);
+          const nb = parseInt(b.match(/\d+/)[0], 10);
+          return na - nb;
+        });
+
+      const slidesOutput = [];
+      for (let i = 0; i < slideNames.length; i++) {
+        const xmlStr = await zip.files[slideNames[i]].async('string');
+        const matches = [...xmlStr.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g)];
+        const texts = matches
+          .map(m => m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').trim())
+          .filter(Boolean);
+        if (texts.length) {
+          slidesOutput.push(`[Slide ${i + 1}] ${texts.join(' ')}`);
+        }
+      }
+      return slidesOutput.join('\n\n') || `[PowerPoint file: ${file.name}]`;
+    }
+
+    async function extractAnyFileText(file) {
+      const name = (file.name || '').toLowerCase();
+      if (name.endsWith('.pdf')) {
+        return await extractPdfText(file);
+      }
+      if (name.endsWith('.docx')) {
+        return await extractDocxText(file);
+      }
+      if (name.endsWith('.pptx')) {
+        return await extractPptxText(file);
+      }
+      if (name.endsWith('.doc') || name.endsWith('.ppt')) {
+        const raw = await file.text();
+        const cleaned = raw.replace(/[^\x20-\x7E\u0600-\u06FF\n\r\t]/g, ' ').replace(/\s{3,}/g, '\n').trim();
+        return cleaned.slice(0, 80000) || `[Legacy Office file: ${file.name}]`;
+      }
+      return await file.text();
     }
 
     window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('closed');
@@ -894,24 +962,36 @@
     window.handleCourseFilesUpload = async e => {
       const course = getActiveCourse();
       if (!course) return;
-      for (const file of Array.from(e.target.files)) {
-        const text = await file.text();
-        state.lectures.push({
-          id: `lec_${course.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          courseId: course.id,
-          name: file.name,
-          content: String(text || '').slice(0, 80000)
-        });
+      const btn = document.getElementById('uploadCourseBtn');
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Reading files...';
+
+      try {
+        for (const file of Array.from(e.target.files)) {
+          const text = await extractAnyFileText(file);
+          state.lectures.push({
+            id: `lec_${course.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            courseId: course.id,
+            name: file.name,
+            content: String(text || '').slice(0, 90000)
+          });
+        }
+        await saveAll();
+        renderCourseLectures();
+        renderAll();
+      } catch (err) {
+        alert(`File read error: ${err.message}`);
+      } finally {
+        e.target.value = '';
+        btn.disabled = false;
+        btn.textContent = prevText;
       }
-      e.target.value = '';
-      await saveAll();
-      renderCourseLectures();
-      renderAll();
     };
 
     window.handleQuickFiles = async e => {
       for (const file of Array.from(e.target.files)) {
-        const text = await file.text();
+        const text = await extractAnyFileText(file);
         state.quickFiles.push({ name: file.name, content: text, isImage: false });
       }
       e.target.value = '';
@@ -1034,7 +1114,7 @@
         container.innerHTML = `
           <div class="empty-state">
             <h2>How can I help?</h2>
-            <p>Upload your course lecture files inside the course folder and ask questions for lecture-based answers.</p>
+            <p>Upload PDF, Word, PowerPoint, code, or text lecture files inside each course and ask questions.</p>
           </div>`;
         return;
       }
@@ -1066,12 +1146,12 @@
       const parts = [];
       quickFiles.forEach(f => {
         if (!f.isImage) {
-          parts.push(`[Attached File: ${f.name}]\n${f.content.slice(0, 12000)}`);
+          parts.push(`[Attached File: ${f.name}]\n${f.content.slice(0, 14000)}`);
         }
       });
 
       const words = (query || '').toLowerCase().split(/\W+/).filter(w => w.length > 1);
-      const perLectureLimit = Math.max(2500, Math.floor(32000 / Math.max(1, lectures.length)));
+      const perLectureLimit = Math.max(3000, Math.floor(38000 / Math.max(1, lectures.length)));
 
       lectures.forEach(lec => {
         const content = String(lec.content || '');
@@ -1087,11 +1167,11 @@
           return { chunk, score };
         });
         scored.sort((a, b) => b.score - a.score);
-        const topChunks = scored.slice(0, 4).map(s => s.chunk).join('\n...\n').slice(0, perLectureLimit);
+        const topChunks = scored.slice(0, 5).map(s => s.chunk).join('\n...\n').slice(0, perLectureLimit);
         parts.push(`[Lecture File: ${lec.name}]\n${topChunks}`);
       });
 
-      return parts.join('\n\n====================\n\n').slice(0, 36000);
+      return parts.join('\n\n====================\n\n').slice(0, 42000);
     }
 
     async function streamGeminiModel(modelName, apiKey, systemPrompt, contents, onChunk) {
@@ -1216,7 +1296,7 @@
       await autoTitleChatIfNeeded(chat, rawText, courseName);
 
       const displayPrompt = state.quickFiles.length > 0
-        ? `${rawText || 'Solve question from image'}\n\n[Attachments: ${state.quickFiles.map(f => f.name).join(', ')}]`
+        ? `${rawText || 'Solve question from attachment'}\n\n[Attachments: ${state.quickFiles.map(f => f.name).join(', ')}]`
         : rawText;
 
       chat.messages.push({ role: 'user', content: displayPrompt });
@@ -1245,7 +1325,7 @@ Uploaded Course Lecture Files:
 ${contextText || 'No lecture files uploaded for this course yet.'}`;
 
       const priorMessages = chat.messages.slice(0, -2);
-      const userTurnText = rawText || 'Solve the question shown in the attached image strictly using the uploaded course lecture files.';
+      const userTurnText = rawText || 'Solve the question shown in the attached file or image strictly using the uploaded course lecture files.';
 
       try {
         await runGeminiAnswerOnly(
