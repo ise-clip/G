@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
-  <title>Gemini</title>
+  <title>Gemini Live</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -31,8 +31,8 @@
     }
 
     *::-webkit-scrollbar {
-      width: 3px;
-      height: 3px;
+      width: 4px;
+      height: 4px;
     }
 
     *::-webkit-scrollbar-track {
@@ -40,7 +40,7 @@
     }
 
     *::-webkit-scrollbar-thumb {
-      background: rgba(154, 160, 166, 0.2);
+      background: rgba(154, 160, 166, 0.25);
       border-radius: 999px;
     }
 
@@ -89,6 +89,7 @@
     .brand {
       font-size: 1.15rem;
       font-weight: 600;
+      letter-spacing: 0.5px;
     }
 
     .icon-btn {
@@ -99,6 +100,9 @@
       cursor: pointer;
       padding: 6px 9px;
       border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .icon-btn:hover {
@@ -108,17 +112,23 @@
     .new-chat-btn {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       background-color: var(--bg-input);
       color: var(--text-main);
       border: none;
       padding: 12px 16px;
       border-radius: 24px;
       font-size: 0.95rem;
+      font-weight: 500;
       cursor: pointer;
       width: 100%;
       margin-bottom: 16px;
       flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .new-chat-btn:hover {
+      background-color: #282a2e;
     }
 
     .sidebar-body {
@@ -127,45 +137,52 @@
       overflow-x: hidden;
       overscroll-behavior: contain;
       scrollbar-width: thin;
-      scrollbar-color: rgba(154, 160, 166, 0.2) transparent;
+      scrollbar-color: rgba(154, 160, 166, 0.25) transparent;
       padding-right: 2px;
     }
 
     .section-title {
       font-size: 0.82rem;
+      font-weight: 600;
       color: var(--text-muted);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
 
     .course-list, .all-list {
       list-style: none;
       overflow: visible;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
 
     .list-item {
-      padding: 9px 10px;
+      padding: 10px 12px;
       border-radius: 12px;
       cursor: pointer;
       font-size: 0.9rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
-      margin-bottom: 4px;
+      gap: 8px;
+      margin-bottom: 6px;
       user-select: none;
       -webkit-user-select: none;
+      transition: background-color 0.15s ease;
     }
 
     .list-item:hover, .list-item.active {
-      background-color: #1d1f24;
+      background-color: #1a1c20;
     }
 
     .list-item.active {
-      border-left: 3px solid var(--accent-blue);
+      border-left: 4px solid var(--accent-blue);
+      border-top-left-radius: 4px;
+      border-bottom-left-radius: 4px;
+      font-weight: 500;
     }
 
     .item-label {
@@ -176,25 +193,26 @@
     }
 
     .badge {
-      background: #282a2e;
+      background: #232529;
       color: var(--text-muted);
-      font-size: 0.72rem;
-      padding: 2px 7px;
-      border-radius: 10px;
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 12px;
       flex-shrink: 0;
+      border: 1px solid var(--border-color);
     }
 
     .floating-context-menu {
       position: fixed;
       background: var(--bg-card);
       border: 1px solid var(--border-color);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 6px;
       display: none;
       flex-direction: column;
       gap: 3px;
-      min-width: 150px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+      min-width: 155px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
       z-index: 260;
     }
 
@@ -206,28 +224,33 @@
       background: transparent;
       border: none;
       color: var(--text-main);
-      padding: 8px 12px;
+      padding: 10px 14px;
       border-radius: 8px;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       text-align: left;
       cursor: pointer;
+      transition: background 0.1s ease;
     }
 
     .floating-context-btn:hover {
-      background: var(--bg-input);
+      background: rgba(255, 255, 255, 0.07);
     }
 
     .floating-context-btn.danger {
-      color: #ff8a95;
+      color: #ff8b94;
+    }
+
+    .floating-context-btn.danger:hover {
+      background: rgba(255, 139, 148, 0.12);
     }
 
     .sidebar-footer {
       border-top: 1px solid var(--border-color);
-      padding-top: 10px;
+      padding-top: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex-shrink: 0;
     }
 
@@ -237,6 +260,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      font-family: monospace;
     }
 
     .main {
@@ -250,90 +274,110 @@
     }
 
     .topbar {
-      padding: 12px 16px;
+      padding: 14px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-shrink: 0;
+      background: rgba(0,0,0,0.2);
     }
 
     .course-pill {
-      background: rgba(30, 31, 34, 0.88);
+      background: rgba(30, 31, 34, 0.95);
       border: 1px solid var(--border-color);
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 0.85rem;
+      padding: 8px 18px;
+      border-radius: 24px;
+      font-size: 0.9rem;
+      font-weight: 500;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transition: border-color 0.2s ease;
+    }
+
+    .course-pill:hover {
+      border-color: var(--accent-blue);
     }
 
     .messages {
       flex: 1;
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding: 14px 10%;
+      padding: 20px 15%;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 22px;
     }
 
-    @media (max-width: 768px) {
-      .messages { padding: 12px 14px; }
+    @media (max-width: 992px) {
+      .messages { padding: 16px 8%; }
+    }
+
+    @media (max-width: 600px) {
+      .messages { padding: 16px 14px; }
     }
 
     .empty-state {
       margin: auto;
       text-align: center;
       color: var(--text-muted);
-      max-width: 430px;
+      max-width: 450px;
     }
 
     .empty-state h2 {
       color: var(--text-main);
-      font-weight: 500;
-      margin-bottom: 8px;
-      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      font-size: 1.4rem;
+    }
+
+    .empty-state p {
+      line-height: 1.5;
+      font-size: 0.95rem;
     }
 
     .msg {
-      max-width: 85%;
+      max-width: 90%;
       line-height: 1.6;
-      font-size: 0.95rem;
+      font-size: 0.98rem;
       white-space: pre-wrap;
       word-wrap: break-word;
+      padding: 6px 4px;
     }
 
     .msg.user {
       align-self: flex-end;
       background-color: var(--bg-input);
-      padding: 11px 16px;
-      border-radius: 20px 20px 4px 20px;
+      padding: 14px 20px;
+      border-radius: 22px 22px 6px 22px;
+      border: 1px solid rgba(255,255,255,0.05);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     }
 
     .msg.ai {
       align-self: flex-start;
       width: 100%;
-      padding: 6px 4px;
     }
 
     .loading-box {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
-      background: rgba(30, 31, 34, 0.9);
+      gap: 12px;
+      padding: 12px 18px;
+      background: rgba(30, 31, 34, 0.95);
       border: 1px solid var(--border-color);
-      border-radius: 14px;
+      border-radius: 18px;
       color: var(--text-main);
-      font-size: 0.9rem;
+      font-size: 0.95rem;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
     }
 
     .spinner {
-      width: 16px;
-      height: 16px;
-      border: 2px solid rgba(255, 255, 255, 0.2);
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(255, 255, 255, 0.15);
       border-top-color: var(--bright-blue);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
@@ -344,32 +388,36 @@
     }
 
     .code-box {
-      background: #101216;
+      background: #0d0e12;
       border: 1px solid var(--border-color);
-      border-radius: 12px;
-      margin: 10px 0;
+      border-radius: 16px;
+      margin: 14px 0;
       overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
     }
 
     .code-header {
-      background: #181a20;
+      background: #17191e;
       border-bottom: 1px solid var(--border-color);
-      padding: 7px 12px;
+      padding: 10px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.8rem;
+      font-size: 0.85rem;
       color: var(--text-muted);
+      font-weight: 500;
     }
 
     .copy-code-btn {
       background: #252830;
       color: var(--text-main);
       border: 1px solid #353945;
-      padding: 4px 10px;
-      border-radius: 7px;
-      font-size: 0.78rem;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
       cursor: pointer;
+      font-weight: 500;
+      transition: all 0.15s ease;
     }
 
     .copy-code-btn:hover {
@@ -379,43 +427,52 @@
     }
 
     .code-box pre {
-      padding: 12px;
+      padding: 16px;
       overflow-x: auto;
-      font-family: Consolas, monospace;
-      font-size: 0.88rem;
-      line-height: 1.5;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      font-size: 0.9rem;
+      line-height: 1.6;
       margin: 0;
       color: #e6e7e9;
     }
 
     .input-wrapper {
-      padding: 8px 10% 16px 10%;
+      padding: 12px 15% 20px 15%;
       position: relative;
       flex-shrink: 0;
+      background: linear-gradient(to top, var(--bg-main) 80%, transparent);
     }
 
-    @media (max-width: 768px) {
-      .input-wrapper { padding: 8px 14px 14px 14px; }
+    @media (max-width: 992px) {
+      .input-wrapper { padding: 12px 8% 18px 8%; }
+    }
+
+    @media (max-width: 600px) {
+      .input-wrapper { padding: 12px 14px 16px 14px; }
     }
 
     .plus-menu {
       position: absolute;
-      bottom: 74px;
-      left: 10%;
+      bottom: 84px;
+      left: 15%;
       background: var(--bg-card);
       border: 1px solid var(--border-color);
-      border-radius: 16px;
-      padding: 6px;
+      border-radius: 18px;
+      padding: 8px;
       display: none;
       flex-direction: column;
       gap: 4px;
-      min-width: 185px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      min-width: 195px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.75);
       z-index: 150;
     }
 
-    @media (max-width: 768px) {
-      .plus-menu { left: 14px; bottom: 70px; }
+    @media (max-width: 992px) {
+      .plus-menu { left: 8%; }
+    }
+
+    @media (max-width: 600px) {
+      .plus-menu { left: 14px; bottom: 80px; }
     }
 
     .plus-menu.show {
@@ -426,14 +483,15 @@
       background: transparent;
       border: none;
       color: var(--text-main);
-      padding: 10px 12px;
+      padding: 12px 14px;
       border-radius: 10px;
       text-align: left;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 12px;
+      transition: background 0.1s ease;
     }
 
     .plus-menu-item:hover {
@@ -443,41 +501,114 @@
     .attached-preview {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 10px;
+      margin-bottom: 12px;
+      max-height: 160px;
+      overflow-y: auto;
+      padding: 4px;
     }
 
-    .file-chip {
-      background: #1a2332;
-      border: 1px solid #2e405e;
-      color: #a8c7fa;
-      padding: 4px 10px;
-      border-radius: 12px;
-      font-size: 0.8rem;
+    .preview-card {
+      background: #25282e;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 6px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      position: relative;
+      max-width: 220px;
+    }
+
+    .preview-img {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #000;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .preview-icon-wrap {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: #1a2332;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .preview-info {
+      overflow: hidden;
+      font-size: 0.8rem;
+      color: var(--text-main);
+      flex: 1;
+    }
+
+    .preview-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+    }
+
+    .remove-preview-btn {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: #ff5b5b;
+      color: #fff;
+      border: 2px solid var(--bg-card);
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.5);
     }
 
     .input-box {
       background-color: var(--bg-input);
-      border-radius: 28px;
-      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 32px;
+      padding: 8px 16px;
       display: flex;
       align-items: flex-end;
-      gap: 8px;
+      gap: 10px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+      transition: border-color 0.2s ease;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--accent-blue);
     }
 
     .plus-btn {
-      width: 38px;
-      height: 38px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       border: none;
       background: transparent;
       color: var(--text-main);
-      font-size: 1.5rem;
+      font-size: 1.6rem;
       cursor: pointer;
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease;
+    }
+
+    .plus-btn:hover {
+      transform: rotate(90deg);
     }
 
     textarea {
@@ -487,24 +618,31 @@
       color: var(--text-main);
       font-size: 16px;
       resize: none;
-      max-height: 140px;
-      padding: 8px 4px;
+      max-height: 160px;
+      padding: 10px 4px;
       outline: none;
-      line-height: 1.4;
+      line-height: 1.5;
+    }
+
+    textarea::placeholder {
+      color: var(--text-muted);
     }
 
     .send-btn {
-      width: 38px;
-      height: 38px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       border: none;
       background-color: var(--silver-btn);
       color: #0b0d10;
-      font-size: 1.1rem;
-      font-weight: 700;
+      font-size: 1.2rem;
+      font-weight: bold;
       cursor: pointer;
       flex-shrink: 0;
-      transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.1s ease;
     }
 
     .send-btn.ready {
@@ -512,20 +650,25 @@
       color: #ffffff;
     }
 
+    .send-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
     .send-btn:disabled {
-      opacity: 0.45;
+      opacity: 0.4;
       cursor: not-allowed;
     }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(0, 0, 0, 0.8);
       display: none;
       align-items: center;
       justify-content: center;
       z-index: 200;
       padding: 16px;
+      backdrop-filter: blur(4px);
     }
 
     .modal-backdrop.show {
@@ -535,23 +678,55 @@
     .modal {
       background: var(--bg-card);
       border: 1px solid var(--border-color);
-      border-radius: 18px;
+      border-radius: 22px;
       width: 100%;
       max-width: 540px;
-      padding: 20px;
+      padding: 24px;
       max-height: 85dvh;
       overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+    }
+
+    .pin-modal {
+      max-width: 340px;
+      text-align: center;
+    }
+
+    .pin-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 12px 16px;
+      border-radius: 12px;
+      outline: none;
+      font-size: 22px;
+      letter-spacing: 10px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .pin-input:focus {
+      border-color: var(--bright-blue);
+    }
+
+    .pin-error {
+      color: #ff8b94;
+      font-size: 0.85rem;
+      min-height: 20px;
+      margin-bottom: 10px;
     }
 
     .form-group {
-      margin-bottom: 12px;
+      margin-bottom: 16px;
     }
 
     .form-group label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.88rem;
+      font-weight: 500;
       color: var(--text-muted);
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
 
     .form-group input {
@@ -559,11 +734,16 @@
       background: var(--bg-input);
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 10px 12px;
-      border-radius: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
       outline: none;
       font-size: 16px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+      transition: border-color 0.15s ease;
+    }
+
+    .form-group input:focus {
+      border-color: var(--accent-blue);
     }
 
     .btn-primary {
@@ -571,34 +751,43 @@
       color: #ffffff;
       font-weight: 600;
       border: none;
-      padding: 9px 16px;
-      border-radius: 10px;
+      padding: 12px 24px;
+      border-radius: 12px;
       cursor: pointer;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 12px rgba(43, 130, 246, 0.3);
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
     }
 
     .btn-primary:disabled {
-      opacity: 0.6;
+      opacity: 0.5;
       cursor: not-allowed;
     }
 
     .lecture-item {
       background: var(--bg-input);
-      padding: 10px 12px;
-      border-radius: 10px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.03);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
-      font-size: 0.88rem;
-      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+      gap: 12px;
       user-select: none;
       -webkit-user-select: none;
       cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
 
     .lecture-item:hover {
-      background: #25272c;
+      background: #282a30;
+      border-color: rgba(255,255,255,0.08);
     }
 
     .lecture-name {
@@ -606,6 +795,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      font-weight: 500;
     }
   </style>
 </head>
@@ -613,7 +803,7 @@
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
-      <span class="brand">Gemini</span>
+      <span class="brand">Gemini Live</span>
       <button class="icon-btn" onclick="toggleSidebar()">✕</button>
     </div>
 
@@ -625,7 +815,7 @@
     <div class="sidebar-body">
       <div class="section-title">
         <span>Courses</span>
-        <button class="icon-btn" style="font-size: 1rem;" onclick="addNewCourse()">+</button>
+        <button class="icon-btn" style="font-size: 1.1rem;" onclick="addNewCourse()">+</button>
       </div>
       <ul class="course-list" id="courseList"></ul>
 
@@ -637,7 +827,7 @@
 
     <div class="sidebar-footer">
       <button class="icon-btn" onclick="openSettings()">⚙</button>
-      <span class="status-text" id="syncStatus">Firebase Ready</span>
+      <span class="status-text" id="syncStatus">Initializing...</span>
     </div>
   </aside>
 
@@ -648,7 +838,7 @@
 
   <main class="main">
     <header class="topbar">
-      <button class="icon-btn" onclick="toggleSidebar()">=</button>
+      <button class="icon-btn" onclick="toggleSidebar()">☰</button>
       <div class="course-pill" onclick="openCourseManager()">
         <span id="activeCourseName">Image Processing</span>
         <span class="badge" id="activeLectureCount">0 files</span>
@@ -687,23 +877,38 @@
       <div class="input-box">
         <button class="plus-btn" id="plusBtn" onclick="togglePlusMenu(event)">+</button>
         <textarea id="promptInput" rows="1" placeholder="Ask anything..." oninput="syncSendButtonState()" onkeydown="handleKey(event)"></textarea>
-        <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>↑</button>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>→</button>
       </div>
     </div>
   </main>
 
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal pin-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:1.1rem;">Settings PIN</h3>
+        <button class="icon-btn" onclick="closeModal('pinModal')">✕</button>
+      </div>
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
+        Enter 4-digit PIN to open Settings
+      </p>
+      <input type="password" id="pinCodeInput" class="pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••" onkeydown="handlePinKey(event)" />
+      <div class="pin-error" id="pinError"></div>
+      <button type="button" class="btn-primary" style="width:100%;" onclick="verifySettingsPin()">Unlock</button>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="courseModal">
     <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 id="modalCourseTitle" style="margin:0;">Course Files</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 id="modalCourseTitle" style="margin:0; font-size: 1.2rem;">Course Files</h3>
         <button class="icon-btn" onclick="closeModal('courseModal')">✕</button>
       </div>
-      <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:14px;">
-        Upload any file (PDF, Word, PowerPoint, text, code, or image) for this course. Long-press or right-click any file to Download or Delete.
+      <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:16px; line-height: 1.4;">
+        Upload lecture files for this course. Long-press or right-click any file in the list to Download or Delete it.
       </p>
-      <div style="margin-bottom:14px;">
+      <div style="margin-bottom:18px;">
         <input type="file" id="courseFileInput" hidden multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json,.csv,.xml,image/*" onchange="handleCourseFilesUpload(event)" />
-        <button type="button" class="btn-primary" id="uploadCourseBtn" onclick="document.getElementById('courseFileInput').click()">Upload Lecture</button>
+        <button type="button" class="btn-primary" id="uploadCourseBtn" onclick="document.getElementById('courseFileInput').click()" style="width: 100%;">Upload Lecture Files</button>
       </div>
       <div id="courseLecturesList"></div>
     </div>
@@ -711,8 +916,8 @@
 
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 style="margin:0;">Settings</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0; font-size: 1.2rem;">Settings</h3>
         <button class="icon-btn" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="form-group">
@@ -727,8 +932,8 @@
         <label>Gemini Model</label>
         <input type="text" id="geminiModel" value="gemini-3.5-flash-lite" />
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
-        <button type="button" class="btn-primary" id="saveSettingsBtn" onclick="saveSettings()">Save</button>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;">
+        <button type="button" class="btn-primary" id="saveSettingsBtn" onclick="saveSettings()">Save Configuration</button>
       </div>
     </div>
   </div>
@@ -740,6 +945,8 @@
     if (window.pdfjsLib) {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
+
+    const SETTINGS_PIN = '2833';
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyBdqFJ7N4dUzMfmy_PBKgsXe8jN5jYsyRM",
@@ -903,14 +1110,22 @@
     }
 
     async function loadFromFirebase() {
-      if (!firebaseConnected || !workspaceDocRef) return;
+      if (!firebaseConnected || !workspaceDocRef) {
+        document.getElementById('syncStatus').textContent = 'Local Mode';
+        return;
+      }
+      document.getElementById('syncStatus').textContent = 'Syncing...';
       try {
         const snap = await getDoc(workspaceDocRef);
         if (snap.exists()) {
           applyRemoteData(snap.data());
+          document.getElementById('syncStatus').textContent = 'Live Synced';
+        } else {
+          document.getElementById('syncStatus').textContent = 'Ready';
         }
       } catch (err) {
         console.warn('Firebase load error:', err);
+        document.getElementById('syncStatus').textContent = 'Sync Error';
       }
     }
 
@@ -922,6 +1137,7 @@
         if (remote.updatedAt && remote.updatedAt <= state.lastLocalWriteAt) return;
         applyRemoteData(remote);
         renderAll();
+        document.getElementById('syncStatus').textContent = 'Live Synced';
       });
     }
 
@@ -948,12 +1164,12 @@
             settings: state.settings,
             updatedAt: nowTs
           }, { merge: true });
-          document.getElementById('syncStatus').textContent = 'Firebase Saved';
+          document.getElementById('syncStatus').textContent = 'Live Synced';
         } catch (err) {
-          document.getElementById('syncStatus').textContent = 'Local Saved';
+          document.getElementById('syncStatus').textContent = 'Local Only';
         }
       } else {
-        document.getElementById('syncStatus').textContent = 'Configure Firebase';
+        document.getElementById('syncStatus').textContent = 'Local Mode';
       }
     }
 
@@ -1047,8 +1263,8 @@
       btn1.textContent = primaryLabel;
       btn2.textContent = secondaryLabel;
       const pad = 10;
-      const maxX = Math.max(pad, window.innerWidth - 165);
-      const maxY = Math.max(pad, window.innerHeight - 95);
+      const maxX = Math.max(pad, window.innerWidth - 175);
+      const maxY = Math.max(pad, window.innerHeight - 110);
       ctx.style.left = `${Math.min(Math.max(pad, x), maxX)}px`;
       ctx.style.top = `${Math.min(Math.max(pad, y), maxY)}px`;
       ctx.classList.add('show');
@@ -1276,7 +1492,7 @@
       const lecs = getLecturesByCourse(state.activeCourseId);
       const container = document.getElementById('courseLecturesList');
       if (lecs.length === 0) {
-        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">No files uploaded for this course yet.</p>';
+        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem; text-align:center; padding: 20px 0;">No lectures uploaded for this course yet.</p>';
         return;
       }
       container.innerHTML = '';
@@ -1325,17 +1541,38 @@
       }
     };
 
+    async function processFileObject(file) {
+      if (file.type && file.type.startsWith('image/')) {
+        const { base64, mimeType, dataUrl } = await compressImageToBase64(file);
+        return {
+          name: file.name,
+          content: `[Image: ${file.name}]`,
+          isImage: true,
+          base64,
+          mimeType,
+          dataUrl
+        };
+      } else {
+        const text = await extractAnyFileText(file);
+        return {
+          name: file.name,
+          content: text,
+          isImage: false
+        };
+      }
+    }
+
     window.handleQuickFiles = async e => {
       for (const file of Array.from(e.target.files)) {
-        const text = await extractAnyFileText(file);
-        state.quickFiles.push({ name: file.name, content: text, isImage: false });
+        const item = await processFileObject(file);
+        state.quickFiles.push(item);
       }
       e.target.value = '';
       renderQuickFiles();
       syncSendButtonState();
     };
 
-    function compressImageToBase64(file, maxDim = 1024, quality = 0.78) {
+    function compressImageToBase64(file, maxDim = 1040, quality = 0.8) {
       return new Promise(resolve => {
         const reader = new FileReader();
         reader.onload = ev => {
@@ -1359,7 +1596,8 @@
             const dataUrl = canvas.toDataURL('image/jpeg', quality);
             resolve({
               base64: dataUrl.split(',')[1] || '',
-              mimeType: 'image/jpeg'
+              mimeType: 'image/jpeg',
+              dataUrl
             });
           };
           img.src = ev.target.result;
@@ -1370,13 +1608,14 @@
 
     window.handleImageFiles = async (e, sourceLabel) => {
       for (const file of Array.from(e.target.files)) {
-        const { base64, mimeType } = await compressImageToBase64(file);
+        const { base64, mimeType, dataUrl } = await compressImageToBase64(file);
         state.quickFiles.push({
-          name: file.name || `${sourceLabel}_question.jpg`,
+          name: file.name || `${sourceLabel}_qn.jpg`,
           content: `[Question Image: ${file.name || sourceLabel}]`,
           isImage: true,
           base64,
-          mimeType
+          mimeType,
+          dataUrl
         });
       }
       e.target.value = '';
@@ -1387,11 +1626,31 @@
     function renderQuickFiles() {
       const box = document.getElementById('attachedPreview');
       box.innerHTML = '';
+      if (state.quickFiles.length === 0) return;
+
       state.quickFiles.forEach((f, idx) => {
-        const chip = document.createElement('div');
-        chip.className = 'file-chip';
-        chip.innerHTML = `<span>${f.isImage ? '🖼' : '📄'} ${escapeHtml(f.name)}</span><span style="cursor:pointer;" onclick="removeQuickFile(${idx})">✕</span>`;
-        box.appendChild(chip);
+        const card = document.createElement('div');
+        card.className = 'preview-card';
+        if (f.isImage && f.dataUrl) {
+          card.innerHTML = `
+            <img src="${f.dataUrl}" class="preview-img" alt="preview" />
+            <div class="preview-info">
+              <div class="preview-name">${escapeHtml(f.name)}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">Image</div>
+            </div>
+            <div class="remove-preview-btn" onclick="removeQuickFile(${idx})" title="Remove">✕</div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="preview-icon-wrap">📄</div>
+            <div class="preview-info">
+              <div class="preview-name">${escapeHtml(f.name)}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">Attachment</div>
+            </div>
+            <div class="remove-preview-btn" onclick="removeQuickFile(${idx})" title="Remove">✕</div>
+          `;
+        }
+        box.appendChild(card);
       });
     }
 
@@ -1662,7 +1921,10 @@
             title: courseName,
             messages: []
           };
-          state.courseChats[state.activeCourseId] = [chat];
+          if (!state.courseChats[state.activeCourseId]) {
+            state.courseChats[state.activeCourseId] = [];
+          }
+          state.courseChats[state.activeCourseId].push(chat);
           state.activeChatId = chat.id;
         } else {
           const clean = (rawText || '').replace(/\s+/g, ' ').trim();
@@ -1674,13 +1936,25 @@
           state.allChats.push(chat);
           state.activeChatId = chat.id;
         }
+      } else {
+        if (isCourseMode && chat.title !== courseName) {
+          chat.title = courseName;
+        }
       }
 
-      const displayPrompt = state.quickFiles.length > 0
-        ? `${rawText || 'Solve question from attachment'}\n\n[Attachments: ${state.quickFiles.map(f => f.name).join(', ')}]`
-        : rawText;
+      let promptDisplay = '';
+      if (state.quickFiles.length > 0) {
+        state.quickFiles.forEach((f, idx) => {
+          promptDisplay += `[Attachment ${idx+1}: ${f.name}]\n`;
+        });
+        if (rawText) {
+          promptDisplay += `${rawText}\n`;
+        }
+      } else {
+        promptDisplay = rawText;
+      }
 
-      chat.messages.push({ role: 'user', content: displayPrompt });
+      chat.messages.push({ role: 'user', content: promptDisplay.trim() });
       input.value = '';
       const currentQuickFiles = [...state.quickFiles];
       state.quickFiles = [];
@@ -1732,8 +2006,7 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
       }
     };
 
-    window.openSettings = () => {
-      hideFloatingContextMenu();
+    function showSettingsModalDirectly() {
       const keys = getConfiguredApiKeys();
       for (let i = 1; i <= 5; i++) {
         const el = document.getElementById(`geminiApiKey${i}`);
@@ -1741,6 +2014,36 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
       }
       document.getElementById('geminiModel').value = state.settings.geminiModel || 'gemini-3.5-flash-lite';
       document.getElementById('settingsModal').classList.add('show');
+    }
+
+    window.openSettings = () => {
+      hideFloatingContextMenu();
+      const pinInput = document.getElementById('pinCodeInput');
+      const pinError = document.getElementById('pinError');
+      pinInput.value = '';
+      pinError.textContent = '';
+      document.getElementById('pinModal').classList.add('show');
+      setTimeout(() => pinInput.focus(), 60);
+    };
+
+    window.verifySettingsPin = () => {
+      const pinInput = document.getElementById('pinCodeInput');
+      const pinError = document.getElementById('pinError');
+      if (pinInput.value.trim() === SETTINGS_PIN) {
+        closeModal('pinModal');
+        showSettingsModalDirectly();
+      } else {
+        pinError.textContent = 'Incorrect PIN';
+        pinInput.value = '';
+        pinInput.focus();
+      }
+    };
+
+    window.handlePinKey = e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        verifySettingsPin();
+      }
     };
 
     window.closeModal = id => document.getElementById(id).classList.remove('show');
