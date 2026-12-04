@@ -15,6 +15,7 @@
       --bg-card: #151619;
       --text-main: #e6e7e9;
       --text-muted: #9aa0a6;
+      --silver-btn: #b8bec7;
       --accent-blue: #1a73e8;
       --accent-glow: rgba(26, 115, 232, 0.24);
       --border-color: #27292d;
@@ -26,6 +27,20 @@
       padding: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    *::-webkit-scrollbar {
+      width: 3px;
+      height: 3px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: rgba(154, 160, 166, 0.22);
+      border-radius: 999px;
     }
 
     html, body {
@@ -67,6 +82,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 14px;
+      flex-shrink: 0;
     }
 
     .brand {
@@ -101,6 +117,17 @@
       cursor: pointer;
       width: 100%;
       margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(154, 160, 166, 0.22) transparent;
+      padding-right: 2px;
     }
 
     .section-title {
@@ -114,17 +141,8 @@
 
     .course-list, .all-list {
       list-style: none;
-      overflow-y: auto;
-      overscroll-behavior: contain;
+      overflow: visible;
       margin-bottom: 14px;
-    }
-
-    .course-list {
-      max-height: 36%;
-    }
-
-    .all-list {
-      flex: 1;
     }
 
     .list-item {
@@ -138,6 +156,7 @@
       gap: 6px;
       margin-bottom: 4px;
       user-select: none;
+      -webkit-user-select: none;
     }
 
     .list-item:hover, .list-item.active {
@@ -191,6 +210,43 @@
       flex-shrink: 0;
     }
 
+    .course-context-menu {
+      position: fixed;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 145px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+      z-index: 260;
+    }
+
+    .course-context-menu.show {
+      display: flex;
+    }
+
+    .course-context-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .course-context-btn:hover {
+      background: var(--bg-input);
+    }
+
+    .course-context-btn.danger {
+      color: #ff8a95;
+    }
+
     .sidebar-footer {
       border-top: 1px solid var(--border-color);
       padding-top: 10px;
@@ -198,6 +254,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .status-text {
@@ -303,7 +360,7 @@
       width: 16px;
       height: 16px;
       border: 2px solid rgba(255, 255, 255, 0.2);
-      border-top-color: var(--accent-blue);
+      border-top-color: var(--silver-btn);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -342,9 +399,9 @@
     }
 
     .copy-code-btn:hover {
-      background: var(--accent-blue);
-      border-color: var(--accent-blue);
-      color: #fff;
+      background: var(--silver-btn);
+      border-color: var(--silver-btn);
+      color: #0b0d10;
     }
 
     .code-box pre {
@@ -467,15 +524,16 @@
       height: 38px;
       border-radius: 50%;
       border: none;
-      background-color: var(--accent-blue);
-      color: white;
+      background-color: var(--silver-btn);
+      color: #0b0d10;
       font-size: 1.1rem;
+      font-weight: 700;
       cursor: pointer;
       flex-shrink: 0;
     }
 
     .send-btn:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -528,8 +586,9 @@
     }
 
     .btn-primary {
-      background: var(--accent-blue);
-      color: white;
+      background: var(--silver-btn);
+      color: #0b0d10;
+      font-weight: 600;
       border: none;
       padding: 9px 16px;
       border-radius: 10px;
@@ -595,7 +654,7 @@
     }
   </style>
 </head>
-<body onclick="closePlusMenuOnOutside(event)">
+<body onclick="closeFloatingMenusOnOutside(event)">
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
@@ -608,22 +667,29 @@
       <span>New chat</span>
     </button>
 
-    <div class="section-title">
-      <span>Courses</span>
-      <button class="icon-btn" style="font-size: 1rem;" onclick="addNewCourse()">+</button>
-    </div>
-    <ul class="course-list" id="courseList"></ul>
+    <div class="sidebar-body">
+      <div class="section-title">
+        <span>Courses</span>
+        <button class="icon-btn" style="font-size: 1rem;" onclick="addNewCourse()">+</button>
+      </div>
+      <ul class="course-list" id="courseList"></ul>
 
-    <div class="section-title">
-      <span>All</span>
+      <div class="section-title">
+        <span>All</span>
+      </div>
+      <ul class="all-list" id="allList"></ul>
     </div>
-    <ul class="all-list" id="allList"></ul>
 
     <div class="sidebar-footer">
       <button class="icon-btn" onclick="openSettings()">⚙</button>
       <span class="status-text" id="syncStatus">Firebase Ready</span>
     </div>
   </aside>
+
+  <div class="course-context-menu" id="courseContextMenu" onclick="event.stopPropagation()">
+    <button type="button" class="course-context-btn" id="ctxRenameCourseBtn">Rename</button>
+    <button type="button" class="course-context-btn danger" id="ctxDeleteCourseBtn">Delete</button>
+  </div>
 
   <main class="main">
     <header class="topbar">
@@ -665,8 +731,8 @@
       <div class="attached-preview" id="attachedPreview"></div>
       <div class="input-box">
         <button class="plus-btn" id="plusBtn" onclick="togglePlusMenu(event)">+</button>
-        <textarea id="promptInput" rows="1" placeholder="Ask anything..." onkeydown="handleKey(event)"></textarea>
-        <button class="send-btn" id="sendBtn" onclick="sendMessage()">↑</button>
+        <textarea id="promptInput" rows="1" placeholder="Ask anything..." oninput="syncSendButtonState()" onkeydown="handleKey(event)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>↑</button>
       </div>
     </div>
   </main>
@@ -703,7 +769,7 @@
         <input type="text" id="geminiModel" value="gemini-3.5-flash-lite" />
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
-        <button class="btn-primary" onclick="saveSettings()">Save</button>
+        <button type="button" class="btn-primary" id="saveSettingsBtn" onclick="saveSettings()">Save</button>
       </div>
     </div>
   </div>
@@ -743,6 +809,7 @@
       activeChatId: null,
       quickFiles: [],
       isGenerating: false,
+      contextCourseId: null,
       settings: {
         apiKey: savedSettings.apiKey || '',
         geminiModel: savedSettings.geminiModel || 'gemini-3.5-flash-lite'
@@ -834,6 +901,13 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
+    };
+
+    window.syncSendButtonState = () => {
+      const input = document.getElementById('promptInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const hasInput = Boolean(input.value.trim()) || state.quickFiles.length > 0;
+      sendBtn.disabled = state.isGenerating || !hasInput;
     };
 
     async function loadFromFirebase() {
@@ -950,25 +1024,40 @@
     }
 
     window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('closed');
-    window.togglePlusMenu = e => { e.stopPropagation(); document.getElementById('plusMenu').classList.toggle('show'); };
-    window.closePlusMenuOnOutside = () => {
+    window.togglePlusMenu = e => {
+      e.stopPropagation();
+      hideCourseContextMenu();
+      document.getElementById('plusMenu').classList.toggle('show');
+    };
+    function hideCourseContextMenu() {
+      const ctx = document.getElementById('courseContextMenu');
+      if (ctx) ctx.classList.remove('show');
+      state.contextCourseId = null;
+    }
+    window.closeFloatingMenusOnOutside = () => {
       const m = document.getElementById('plusMenu');
       if (m && m.classList.contains('show')) m.classList.remove('show');
+      hideCourseContextMenu();
     };
-    window.triggerUploadFiles = () => { closePlusMenuOnOutside(); document.getElementById('quickFileInput').click(); };
-    window.triggerTakePhoto = () => { closePlusMenuOnOutside(); document.getElementById('cameraInput').click(); };
-    window.triggerGallery = () => { closePlusMenuOnOutside(); document.getElementById('galleryInput').click(); };
+    window.triggerUploadFiles = () => { closeFloatingMenusOnOutside(); document.getElementById('quickFileInput').click(); };
+    window.triggerTakePhoto = () => { closeFloatingMenusOnOutside(); document.getElementById('cameraInput').click(); };
+    window.triggerGallery = () => { closeFloatingMenusOnOutside(); document.getElementById('galleryInput').click(); };
 
-    function getActiveCourse() {
-      return state.courses.find(c => c.id === state.activeCourseId) || state.courses[0];
+    function openCourseContextMenu(courseId, x, y) {
+      state.contextCourseId = courseId;
+      const ctx = document.getElementById('courseContextMenu');
+      const pad = 10;
+      const maxX = Math.max(pad, window.innerWidth - 160);
+      const maxY = Math.max(pad, window.innerHeight - 95);
+      ctx.style.left = `${Math.min(Math.max(pad, x), maxX)}px`;
+      ctx.style.top = `${Math.min(Math.max(pad, y), maxY)}px`;
+      ctx.classList.add('show');
     }
 
-    function getLecturesByCourse(courseId) {
-      return state.lectures.filter(l => l.courseId === courseId);
-    }
-
-    window.renameCourse = async (e, courseId) => {
-      e.stopPropagation();
+    document.getElementById('ctxRenameCourseBtn').onclick = async () => {
+      const courseId = state.contextCourseId;
+      hideCourseContextMenu();
+      if (!courseId) return;
       const course = state.courses.find(c => c.id === courseId);
       if (!course) return;
       const nextName = prompt('Rename course:', course.name);
@@ -979,14 +1068,16 @@
       }
     };
 
-    window.deleteCourse = async (e, courseId) => {
-      e.stopPropagation();
+    document.getElementById('ctxDeleteCourseBtn').onclick = async () => {
+      const courseId = state.contextCourseId;
+      hideCourseContextMenu();
+      if (!courseId) return;
       if (state.courses.length <= 1) {
         alert('At least one course must remain.');
         return;
       }
       const course = state.courses.find(c => c.id === courseId);
-      if (!confirm(`Delete course "${course ? course.name : ''}" and its files?`)) return;
+      if (!confirm('Are you sure you want to delete this course?')) return;
       const removedLecs = state.lectures.filter(l => l.courseId === courseId);
       for (const l of removedLecs) {
         await deleteBinaryFile(l.id);
@@ -1002,6 +1093,14 @@
       renderAll();
     };
 
+    function getActiveCourse() {
+      return state.courses.find(c => c.id === state.activeCourseId) || state.courses[0];
+    }
+
+    function getLecturesByCourse(courseId) {
+      return state.lectures.filter(l => l.courseId === courseId);
+    }
+
     window.renameChatItem = async (e, chatId) => {
       e.stopPropagation();
       const chat = state.chats.find(c => c.id === chatId);
@@ -1016,6 +1115,7 @@
 
     window.deleteChatItem = async (e, chatId) => {
       e.stopPropagation();
+      if (!confirm('Are you sure you want to delete this item?')) return;
       state.chats = state.chats.filter(c => c.id !== chatId);
       if (state.activeChatId === chatId) {
         state.activeChatId = null;
@@ -1032,14 +1132,47 @@
         const lecs = getLecturesByCourse(c.id);
         const li = document.createElement('li');
         li.className = 'list-item' + (c.id === state.activeCourseId ? ' active' : '');
-        li.innerHTML = `
-          <span class="item-label">${escapeHtml(c.name)}</span>
-          <span class="badge">${lecs.length}</span>
-          <span class="item-actions">
-            <button type="button" class="mini-act-btn" title="Rename" onclick="renameCourse(event, '${c.id}')">✎</button>
-            <button type="button" class="mini-act-btn del" title="Delete" onclick="deleteCourse(event, '${c.id}')">🗑</button>
-          </span>`;
+        li.innerHTML = `<span class="item-label">${escapeHtml(c.name)}</span><span class="badge">${lecs.length}</span>`;
+
+        let pressTimer = null;
+        let longPressed = false;
+
+        li.addEventListener('pointerdown', ev => {
+          if (ev.button === 2) return;
+          longPressed = false;
+          const px = ev.clientX;
+          const py = ev.clientY;
+          pressTimer = setTimeout(() => {
+            longPressed = true;
+            openCourseContextMenu(c.id, px, py);
+          }, 520);
+        });
+
+        ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(evtName => {
+          li.addEventListener(evtName, () => {
+            if (pressTimer) {
+              clearTimeout(pressTimer);
+              pressTimer = null;
+            }
+          });
+        });
+
+        li.addEventListener('contextmenu', ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+          openCourseContextMenu(c.id, ev.clientX, ev.clientY);
+        });
+
         li.onclick = async () => {
+          if (longPressed) {
+            longPressed = false;
+            return;
+          }
+          hideCourseContextMenu();
           state.activeCourseId = c.id;
           const courseChats = state.chats.filter(ch => ch.courseId === c.id);
           state.activeChatId = courseChats.length ? courseChats[courseChats.length - 1].id : null;
@@ -1066,6 +1199,7 @@
         span.className = 'item-label';
         span.textContent = chat.title;
         span.onclick = () => {
+          hideCourseContextMenu();
           if (chat.courseId) {
             state.activeCourseId = chat.courseId;
           }
@@ -1099,16 +1233,20 @@
       });
 
       renderMessages();
+      syncSendButtonState();
     }
 
     window.startNewChat = () => {
+      hideCourseContextMenu();
       state.activeChatId = null;
       state.quickFiles = [];
+      document.getElementById('promptInput').value = '';
       renderQuickFiles();
-      renderMessages();
+      renderAll();
     };
 
     window.addNewCourse = async () => {
+      hideCourseContextMenu();
       const name = prompt('Enter course name:');
       if (!name || !name.trim()) return;
       const newC = { id: 'c_' + Date.now(), name: name.trim() };
@@ -1120,6 +1258,7 @@
     };
 
     window.openCourseManager = () => {
+      hideCourseContextMenu();
       const course = getActiveCourse();
       if (!course) return;
       document.getElementById('modalCourseTitle').textContent = `${course.name} Files`;
@@ -1142,13 +1281,14 @@
           <span class="lecture-name">${escapeHtml(l.name)}</span>
           <span class="lecture-actions">
             <button type="button" class="dl-btn" onclick="downloadLectureFile('${l.id}')">Download</button>
-            <button type="button" class="del-btn" onclick="deleteLectureFile('${l.id}')">Delete</button>
+            <button type="button" class="del-btn" onclick="deleteLectureFileWithConfirm('${l.id}')">Delete</button>
           </span>`;
         container.appendChild(div);
       });
     }
 
-    window.deleteLectureFile = async lectureId => {
+    window.deleteLectureFileWithConfirm = async lectureId => {
+      if (!confirm('Are you sure you want to delete this file?')) return;
       await deleteBinaryFile(lectureId);
       state.lectures = state.lectures.filter(item => item.id !== lectureId);
       await saveAll();
@@ -1195,6 +1335,7 @@
       }
       e.target.value = '';
       renderQuickFiles();
+      syncSendButtonState();
     };
 
     function compressImageToBase64(file, maxDim = 1024, quality = 0.78) {
@@ -1243,6 +1384,7 @@
       }
       e.target.value = '';
       renderQuickFiles();
+      syncSendButtonState();
     };
 
     function renderQuickFiles() {
@@ -1259,6 +1401,7 @@
     window.removeQuickFile = idx => {
       state.quickFiles.splice(idx, 1);
       renderQuickFiles();
+      syncSendButtonState();
     };
 
     function escapeHtml(str) {
@@ -1294,7 +1437,9 @@
 
       if (codeBlocks.length > 1) {
         const proseOnly = text.replace(fenceRegex, '').trim();
-        const combinedBody = codeBlocks.map(b => b.body).join('\n\n');
+        const combinedBody = codeBlocks
+          .map((b, idx) => `Question ${idx + 1}\n${b.body}`)
+          .join('\n\n');
         let html = '';
         if (proseOnly) {
           html += `<span>${escapeHtml(proseOnly)}</span>`;
@@ -1302,7 +1447,7 @@
         html += `
           <div class="code-box">
             <div class="code-header">
-              <span>${escapeHtml(codeBlocks[0].lang)}</span>
+              <span>All Questions</span>
               <button type="button" class="copy-code-btn" onclick="copyCodeBlock(this)">Copy</button>
             </div>
             <pre><code>${escapeHtml(combinedBody)}</code></pre>
@@ -1534,7 +1679,6 @@
       const aiMsg = { role: 'ai', content: '' };
       chat.messages.push(aiMsg);
       state.isGenerating = true;
-      document.getElementById('sendBtn').disabled = true;
       renderAll();
 
       const lectures = getLecturesByCourse(state.activeCourseId);
@@ -1543,13 +1687,7 @@
 
       const systemPrompt = `You are a strict lecture-aligned exam and question solver for "${courseName}".
 Carefully search and match the exact methods, formulas, notation, and code style in the uploaded course lecture files below.
-- If the answer contains practical code or multiple questions (like Question 1, Question 2, Question 3), put ALL code/answers inside ONE single fenced code block (\`\`\` ... \`\`\`) formatted cleanly as:
-Question 1
----
-Question 2
----
-Question 3
-- Do NOT split multiple questions into separate code blocks.
+- If the answer is practical code (MATLAB, Java, C++, Python, etc.), put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
 - Output ONLY the direct answer or required code/steps matching the lecture style.
 - Do NOT add conversational filler, intros, outros, or unrequested explanations.
 
@@ -1574,13 +1712,13 @@ ${contextText || 'No lecture files uploaded for this course yet.'}`;
         aiMsg.content = `Error: ${err.message}`;
       } finally {
         state.isGenerating = false;
-        document.getElementById('sendBtn').disabled = false;
         await saveAll();
         renderAll();
       }
     };
 
     window.openSettings = () => {
+      hideCourseContextMenu();
       document.getElementById('geminiApiKey').value = state.settings.apiKey || '';
       document.getElementById('geminiModel').value = state.settings.geminiModel || 'gemini-3.5-flash-lite';
       document.getElementById('settingsModal').classList.add('show');
@@ -1589,11 +1727,20 @@ ${contextText || 'No lecture files uploaded for this course yet.'}`;
     window.closeModal = id => document.getElementById(id).classList.remove('show');
 
     window.saveSettings = async () => {
-      state.settings.apiKey = document.getElementById('geminiApiKey').value.trim();
-      state.settings.geminiModel = document.getElementById('geminiModel').value.trim() || 'gemini-3.5-flash-lite';
-      await saveAll();
-      closeModal('settingsModal');
-      renderAll();
+      const btn = document.getElementById('saveSettingsBtn');
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        state.settings.apiKey = document.getElementById('geminiApiKey').value.trim();
+        state.settings.geminiModel = document.getElementById('geminiModel').value.trim() || 'gemini-3.5-flash-lite';
+        await saveAll();
+        closeModal('settingsModal');
+        renderAll();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
     };
 
     renderAll();
