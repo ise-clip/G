@@ -310,6 +310,25 @@
       background-color: var(--bg-input);
       padding: 11px 16px;
       border-radius: 20px 20px 4px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg-images-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .msg-image-thumb {
+      max-width: 210px;
+      max-height: 210px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      display: block;
     }
 
     .msg.ai {
@@ -573,6 +592,23 @@
       border-color: var(--bright-blue);
     }
 
+    .image-viewer-modal {
+      max-width: 92vw;
+      max-height: 90dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .image-viewer-img {
+      max-width: 100%;
+      max-height: 70dvh;
+      border-radius: 12px;
+      object-fit: contain;
+      background: #000;
+    }
+
     .form-group {
       margin-bottom: 12px;
     }
@@ -729,6 +765,17 @@
         <button class="icon-btn" onclick="closeModal('pinModal')">✕</button>
       </div>
       <input type="password" id="pinCodeInput" class="pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••" oninput="handlePinInput(this)" />
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="imageViewerModal" onclick="closeModal('imageViewerModal')">
+    <div class="modal image-viewer-modal" onclick="event.stopPropagation()">
+      <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
+        <span id="viewerImageName" style="font-size:0.9rem; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Image</span>
+        <button class="icon-btn" onclick="closeModal('imageViewerModal')">✕</button>
+      </div>
+      <img id="viewerImageEl" class="image-viewer-img" src="" alt="" />
+      <button type="button" class="btn-primary" id="viewerDownloadBtn">Download</button>
     </div>
   </div>
 
@@ -891,6 +938,26 @@
       } catch (_) {}
     }
 
+    function triggerDownloadDataUrl(dataUrl, fileName) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = fileName || 'image.jpg';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    window.openImageViewer = (dataUrl, name) => {
+      if (!dataUrl) return;
+      const imgEl = document.getElementById('viewerImageEl');
+      const nameEl = document.getElementById('viewerImageName');
+      const dlBtn = document.getElementById('viewerDownloadBtn');
+      imgEl.src = dataUrl;
+      nameEl.textContent = name || 'Image';
+      dlBtn.onclick = () => triggerDownloadDataUrl(dataUrl, name || 'image.jpg');
+      document.getElementById('imageViewerModal').classList.add('show');
+    };
+
     window.downloadLectureFile = async lectureId => {
       const lec = state.lectures.find(item => item.id === lectureId);
       if (!lec) return;
@@ -935,11 +1002,13 @@
           geminiModel: remote.settings.geminiModel || state.settings.geminiModel || 'gemini-3.5-flash-lite'
         };
       }
-      localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
-      localStorage.setItem('fb_ai_course_chats', JSON.stringify(state.courseChats));
-      localStorage.setItem('fb_ai_all_chats', JSON.stringify(state.allChats));
-      localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
-      localStorage.setItem('fb_ai_settings', JSON.stringify(state.settings));
+      try {
+        localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
+        localStorage.setItem('fb_ai_course_chats', JSON.stringify(state.courseChats));
+        localStorage.setItem('fb_ai_all_chats', JSON.stringify(state.allChats));
+        localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
+        localStorage.setItem('fb_ai_settings', JSON.stringify(state.settings));
+      } catch (_) {}
     }
 
     async function loadFromFirebase() {
@@ -966,12 +1035,14 @@
     }
 
     async function saveAll() {
-      localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
-      localStorage.setItem('fb_ai_active_course', state.activeCourseId);
-      localStorage.setItem('fb_ai_course_chats', JSON.stringify(state.courseChats));
-      localStorage.setItem('fb_ai_all_chats', JSON.stringify(state.allChats));
-      localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
-      localStorage.setItem('fb_ai_settings', JSON.stringify(state.settings));
+      try {
+        localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
+        localStorage.setItem('fb_ai_active_course', state.activeCourseId);
+        localStorage.setItem('fb_ai_course_chats', JSON.stringify(state.courseChats));
+        localStorage.setItem('fb_ai_all_chats', JSON.stringify(state.allChats));
+        localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
+        localStorage.setItem('fb_ai_settings', JSON.stringify(state.settings));
+      } catch (_) {}
 
       const nowTs = Date.now();
       state.lastLocalWriteAt = nowTs;
@@ -1462,7 +1533,8 @@
       return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     window.copyCodeBlock = btn => {
@@ -1553,7 +1625,25 @@
         } else if (m.role === 'ai') {
           div.innerHTML = formatAiContent(m.content);
         } else {
-          div.textContent = m.content;
+          if (Array.isArray(m.images) && m.images.length > 0) {
+            const imgWrap = document.createElement('div');
+            imgWrap.className = 'msg-images-grid';
+            m.images.forEach(img => {
+              if (!img.dataUrl) return;
+              const imgEl = document.createElement('img');
+              imgEl.className = 'msg-image-thumb';
+              imgEl.src = img.dataUrl;
+              imgEl.alt = img.name || 'Image';
+              imgEl.onclick = () => window.openImageViewer(img.dataUrl, img.name || 'Image');
+              imgWrap.appendChild(imgEl);
+            });
+            div.appendChild(imgWrap);
+          }
+          if (m.content) {
+            const txtEl = document.createElement('div');
+            txtEl.textContent = m.content;
+            div.appendChild(txtEl);
+          }
         }
         container.appendChild(div);
       });
@@ -1599,54 +1689,91 @@
       return parts.join('\n\n====================\n\n').slice(0, 42000);
     }
 
-    async function streamGeminiModel(modelName, apiKey, systemPrompt, contents, onChunk) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemPrompt }] },
-          contents
-        })
-      });
-
-      if (!res.ok) {
-        let errMsg = `HTTP ${res.status}`;
-        try {
-          const errJson = await res.json();
-          errMsg = errJson.error?.message || errMsg;
-        } catch (_) {}
-        throw new Error(errMsg);
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
+    async function generateGeminiComplete(modelName, apiKey, systemPrompt, contents, onChunk) {
+      const streamEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
       let fullText = '';
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith('data:')) continue;
-          const jsonStr = trimmed.slice(5).trim();
-          if (!jsonStr || jsonStr === '[DONE]') continue;
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const parts = parsed.candidates?.[0]?.content?.parts || [];
-            for (const p of parts) {
-              if (p.text) {
-                fullText += p.text;
-                onChunk(fullText);
-              }
+      try {
+        const res = await fetch(streamEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig: {
+              maxOutputTokens: 8192
             }
+          })
+        });
+
+        if (!res.ok) {
+          let errMsg = `HTTP ${res.status}`;
+          try {
+            const errJson = await res.json();
+            errMsg = errJson.error?.message || errMsg;
           } catch (_) {}
+          throw new Error(errMsg);
         }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const jsonStr = trimmed.slice(5).trim();
+            if (!jsonStr || jsonStr === '[DONE]') continue;
+            try {
+              const parsed = JSON.parse(jsonStr);
+              const parts = parsed.candidates?.[0]?.content?.parts || [];
+              for (const p of parts) {
+                if (p.text) {
+                  fullText += p.text;
+                  onChunk(fullText);
+                }
+              }
+            } catch (_) {}
+          }
+        }
+      } catch (streamErr) {
+        if (fullText.trim().length > 0) {
+          return fullText;
+        }
+        const fallbackEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const fallbackRes = await fetch(fallbackEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig: {
+              maxOutputTokens: 8192
+            }
+          })
+        });
+        if (!fallbackRes.ok) {
+          throw streamErr;
+        }
+        const data = await fallbackRes.json();
+        const parts = data.candidates?.[0]?.content?.parts || [];
+        fullText = parts.map(p => p.text || '').join('');
+        if (fullText) {
+          onChunk(fullText);
+          return fullText;
+        }
+        throw streamErr;
+      }
+
+      if (!fullText.trim()) {
+        throw new Error('Empty response received.');
       }
       return fullText;
     }
@@ -1670,7 +1797,7 @@
 
       const contents = historyMessages.map(m => ({
         role: m.role === 'ai' ? 'model' : 'user',
-        parts: [{ text: m.content }]
+        parts: [{ text: m.content || ' ' }]
       }));
 
       const lastParts = [];
@@ -1688,11 +1815,11 @@
       let lastErr = null;
       for (const apiKey of keys) {
         try {
-          return await streamGeminiModel(primaryModel, apiKey, systemPrompt, contents, onChunk);
+          return await generateGeminiComplete(primaryModel, apiKey, systemPrompt, contents, onChunk);
         } catch (err) {
           lastErr = err;
           try {
-            return await streamGeminiModel(fallbackModel, apiKey, systemPrompt, contents, onChunk);
+            return await generateGeminiComplete(fallbackModel, apiKey, systemPrompt, contents, onChunk);
           } catch (fallbackErr) {
             lastErr = fallbackErr;
           }
@@ -1733,11 +1860,23 @@
         }
       }
 
-      const displayPrompt = state.quickFiles.length > 0
-        ? `${rawText || 'Solve question from attachment'}\n\n[Attachments: ${state.quickFiles.map(f => f.name).join(', ')}]`
-        : rawText;
+      const nonImageFiles = state.quickFiles.filter(f => !f.isImage);
+      const imageAttachments = state.quickFiles
+        .filter(f => f.isImage && f.dataUrl)
+        .map(f => ({ name: f.name, dataUrl: f.dataUrl }));
 
-      chat.messages.push({ role: 'user', content: displayPrompt });
+      const textParts = [];
+      if (rawText) textParts.push(rawText);
+      if (nonImageFiles.length > 0) {
+        textParts.push(`[Attachments: ${nonImageFiles.map(f => f.name).join(', ')}]`);
+      }
+
+      chat.messages.push({
+        role: 'user',
+        content: textParts.join('\n\n'),
+        images: imageAttachments
+      });
+
       input.value = '';
       const currentQuickFiles = [...state.quickFiles];
       state.quickFiles = [];
@@ -1755,13 +1894,14 @@
       const systemPrompt = isCourseMode
         ? `You are a strict lecture-aligned exam and question solver for "${courseName}".
 Solve questions strictly using the exact method, steps, formulas, notation, and code style taught by the instructor in the uploaded course lecture files below so the solution looks naturally written in the instructor's lecture style.
+- Always complete every part of the answer from start to finish without cutting off mid-code or mid-line.
 - If the answer is practical code (MATLAB, Java, C++, Python, etc.), put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
 - Output ONLY the direct answer or required code/steps matching the lecture style.
 - Do NOT add conversational filler, intros, outros, or unrequested explanations.
 
 Uploaded Course Lecture Files:
 ${contextText || 'No lecture files uploaded for this course yet.'}`
-        : `You are a helpful AI assistant. Answer the user's question directly and clearly.
+        : `You are a helpful AI assistant. Answer the user's question directly and clearly from start to finish without stopping early.
 - If the answer is practical code, put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
 
 ${contextText ? `Attached Files:\n${contextText}` : ''}`;
