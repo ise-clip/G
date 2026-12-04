@@ -257,15 +257,74 @@
       padding: 6px 4px;
     }
 
-    .msg.ai pre {
-      background: #121316;
+    .loading-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(30, 31, 34, 0.9);
       border: 1px solid var(--border-color);
-      padding: 12px;
-      border-radius: 10px;
-      overflow-x: auto;
+      border-radius: 14px;
+      color: var(--text-main);
+      font-size: 0.9rem;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .code-box {
+      background: #101216;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
       margin: 10px 0;
+      overflow: hidden;
+    }
+
+    .code-header {
+      background: #181a20;
+      border-bottom: 1px solid var(--border-color);
+      padding: 7px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .copy-code-btn {
+      background: #252830;
+      color: var(--text-main);
+      border: 1px solid #353945;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .copy-code-btn:hover {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #fff;
+    }
+
+    .code-box pre {
+      padding: 12px;
+      overflow-x: auto;
       font-family: Consolas, monospace;
       font-size: 0.88rem;
+      line-height: 1.5;
+      margin: 0;
+      color: #e6e7e9;
     }
 
     .input-wrapper {
@@ -384,6 +443,11 @@
       flex-shrink: 0;
     }
 
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -460,6 +524,17 @@
       align-items: center;
       margin-bottom: 8px;
       font-size: 0.88rem;
+      gap: 10px;
+    }
+
+    .del-btn {
+      background: #3a181c;
+      color: #ff8a95;
+      border: none;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.78rem;
     }
   </style>
 </head>
@@ -506,7 +581,7 @@
     <div class="messages" id="messages">
       <div class="empty-state">
         <h2>How can I help?</h2>
-        <p>Select a course folder from Google Drive and ask questions for fast lecture-based answers.</p>
+        <p>Upload your course lecture files inside the course folder and ask questions for lecture-based answers.</p>
       </div>
     </div>
 
@@ -542,14 +617,15 @@
   <div class="modal-backdrop" id="courseModal">
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 id="modalCourseTitle" style="margin:0;">Course Folder</h3>
+        <h3 id="modalCourseTitle" style="margin:0;">Course Files</h3>
         <button class="icon-btn" onclick="closeModal('courseModal')">✕</button>
       </div>
       <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:14px;">
-        Lectures are synced automatically from the matching course subfolder inside your main Google Drive folder and stored in Firebase.
+        Upload lecture files for this course directly into Firebase. Questions will search inside these files strictly.
       </p>
       <div style="margin-bottom:14px;">
-        <button class="btn-primary" onclick="syncActiveCourseFolder(true)">Sync Course Folder Now</button>
+        <input type="file" id="courseFileInput" hidden multiple accept=".txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json" onchange="handleCourseFilesUpload(event)" />
+        <button class="btn-primary" onclick="document.getElementById('courseFileInput').click()">Upload Lecture Files</button>
       </div>
       <div id="courseLecturesList"></div>
     </div>
@@ -569,17 +645,8 @@
         <label>Gemini Model</label>
         <input type="text" id="geminiModel" value="gemini-3.5-flash-lite" />
       </div>
-      <div class="form-group">
-        <label>Apps Script Web App URL</label>
-        <input type="text" id="appsScriptUrl" value="https://script.google.com/macros/s/AKfycbwbyc5XCKhBlSaOLodnEGj3lNYXzURdsHcbMaydGpEriX3LdraOAiPipPcEo5mshVGrBQ/exec" />
-      </div>
-      <div class="form-group">
-        <label>Main Google Drive Root Folder ID</label>
-        <input type="text" id="driveRootFolderId" value="1iPYedW4O56kBqoTEuMFjO8L4hJ0kEMYZ" />
-      </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
         <button class="btn-primary" onclick="saveSettings()">Save</button>
-        <button class="btn-secondary" onclick="syncActiveCourseFolder(true)">Sync Active Course</button>
       </div>
     </div>
   </div>
@@ -596,9 +663,6 @@
       messagingSenderId: "255682036918",
       appId: "1:255682036918:web:50aa38b1342f2622f75217"
     };
-
-    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwbyc5XCKhBlSaOLodnEGj3lNYXzURdsHcbMaydGpEriX3LdraOAiPipPcEo5mshVGrBQ/exec";
-    const DEFAULT_DRIVE_ROOT_ID = "1iPYedW4O56kBqoTEuMFjO8L4hJ0kEMYZ";
 
     const DEFAULT_COURSES = [
       { id: 'c1', name: 'Image Processing' },
@@ -617,11 +681,10 @@
       lectures: JSON.parse(localStorage.getItem('fb_ai_lectures')) || [],
       activeChatId: null,
       quickFiles: [],
+      isGenerating: false,
       settings: {
         apiKey: savedSettings.apiKey || '',
-        geminiModel: savedSettings.geminiModel || 'gemini-3.5-flash-lite',
-        appsScriptUrl: savedSettings.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL,
-        driveRootFolderId: savedSettings.driveRootFolderId || DEFAULT_DRIVE_ROOT_ID
+        geminiModel: savedSettings.geminiModel || 'gemini-3.5-flash-lite'
       }
     };
 
@@ -652,10 +715,8 @@
           if (Array.isArray(remote.lectures)) state.lectures = remote.lectures;
           if (remote.settings) {
             state.settings = {
-              ...state.settings,
-              ...remote.settings,
-              appsScriptUrl: remote.settings.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL,
-              driveRootFolderId: remote.settings.driveRootFolderId || DEFAULT_DRIVE_ROOT_ID
+              apiKey: remote.settings.apiKey || state.settings.apiKey || '',
+              geminiModel: remote.settings.geminiModel || state.settings.geminiModel || 'gemini-3.5-flash-lite'
             };
           }
           localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
@@ -727,7 +788,6 @@
           state.activeCourseId = c.id;
           await saveAll();
           renderAll();
-          syncActiveCourseFolder(false);
         };
         courseList.appendChild(li);
       }
@@ -753,9 +813,7 @@
             state.activeCourseId = chat.courseId;
           }
           state.activeChatId = chat.id;
-          renderMessages();
           renderAll();
-          syncActiveCourseFolder(false);
         };
 
         const renameBtn = document.createElement('button');
@@ -785,24 +843,22 @@
       state.quickFiles = [];
       renderQuickFiles();
       renderMessages();
-      syncActiveCourseFolder(false);
     };
 
     window.addNewCourse = async () => {
-      const name = prompt('Enter course name (matching Google Drive subfolder):');
+      const name = prompt('Enter course name:');
       if (!name || !name.trim()) return;
       const newC = { id: 'c_' + Date.now(), name: name.trim() };
       state.courses.push(newC);
       state.activeCourseId = newC.id;
       await saveAll();
       renderAll();
-      await syncActiveCourseFolder(false);
     };
 
     window.openCourseManager = () => {
       const course = getActiveCourse();
       if (!course) return;
-      document.getElementById('modalCourseTitle').textContent = `${course.name} Folder`;
+      document.getElementById('modalCourseTitle').textContent = `${course.name} Files`;
       renderCourseLectures();
       document.getElementById('courseModal').classList.add('show');
     };
@@ -811,61 +867,46 @@
       const lecs = getLecturesByCourse(state.activeCourseId);
       const container = document.getElementById('courseLecturesList');
       if (lecs.length === 0) {
-        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">No files synced from Google Drive yet.</p>';
+        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">No lecture files uploaded for this course yet.</p>';
         return;
       }
       container.innerHTML = '';
       lecs.forEach(l => {
         const div = document.createElement('div');
         div.className = 'lecture-item';
-        div.innerHTML = `<span>${l.name}</span>`;
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = l.name;
+        const delBtn = document.createElement('button');
+        delBtn.className = 'del-btn';
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = async () => {
+          state.lectures = state.lectures.filter(item => item.id !== l.id);
+          await saveAll();
+          renderCourseLectures();
+          renderAll();
+        };
+        div.appendChild(nameSpan);
+        div.appendChild(delBtn);
         container.appendChild(div);
       });
     }
 
-    window.syncActiveCourseFolder = async (showAlert = false) => {
+    window.handleCourseFilesUpload = async e => {
       const course = getActiveCourse();
-      const scriptUrl = (document.getElementById('appsScriptUrl')?.value || state.settings.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL).trim();
-      const rootId = (document.getElementById('driveRootFolderId')?.value || state.settings.driveRootFolderId || DEFAULT_DRIVE_ROOT_ID).trim();
-
-      if (!course || !scriptUrl || !rootId) {
-        if (showAlert) {
-          alert('Set Apps Script Web App URL and Main Google Drive Root Folder ID in Settings first.');
-        }
-        return;
-      }
-
-      try {
-        document.getElementById('syncStatus').textContent = `Syncing ${course.name}...`;
-        const sep = scriptUrl.includes('?') ? '&' : '?';
-        const endpoint = `${scriptUrl}${sep}folderId=${encodeURIComponent(rootId)}&course=${encodeURIComponent(course.name)}`;
-        const res = await fetch(endpoint);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
-
-        const incoming = Array.isArray(data.lectures) ? data.lectures : [];
-        const otherCourseLectures = state.lectures.filter(l => l.courseId !== course.id);
-        const mapped = incoming.map((item, idx) => ({
-          id: `lec_${course.id}_${idx}_${Date.now()}`,
+      if (!course) return;
+      for (const file of Array.from(e.target.files)) {
+        const text = await file.text();
+        state.lectures.push({
+          id: `lec_${course.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           courseId: course.id,
-          name: item.name || `${course.name}_file_${idx + 1}`,
-          content: String(item.content || '').slice(0, 60000)
-        }));
-
-        state.lectures = [...otherCourseLectures, ...mapped];
-        await saveAll();
-        renderCourseLectures();
-        renderAll();
-        if (showAlert) {
-          alert(`Synced ${mapped.length} file(s) from "${data.matchedFolder || course.name}" into Firebase.`);
-        }
-      } catch (err) {
-        document.getElementById('syncStatus').textContent = 'Sync Error';
-        if (showAlert) {
-          alert(`Drive sync failed: ${err.message}`);
-        }
+          name: file.name,
+          content: String(text || '').slice(0, 80000)
+        });
       }
+      e.target.value = '';
+      await saveAll();
+      renderCourseLectures();
+      renderAll();
     };
 
     window.handleQuickFiles = async e => {
@@ -941,6 +982,51 @@
       renderQuickFiles();
     };
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    window.copyCodeBlock = btn => {
+      const box = btn.closest('.code-box');
+      const codeEl = box ? box.querySelector('code') : null;
+      if (!codeEl) return;
+      const text = codeEl.textContent || '';
+      navigator.clipboard.writeText(text).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      });
+    };
+
+    function formatAiContent(rawContent) {
+      const text = String(rawContent || '');
+      const parts = text.split(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g);
+      let html = '';
+
+      for (let i = 0; i < parts.length; i += 3) {
+        const prose = parts[i] || '';
+        if (prose) {
+          html += `<span>${escapeHtml(prose)}</span>`;
+        }
+        if (i + 2 < parts.length) {
+          const lang = (parts[i + 1] || 'code').trim() || 'code';
+          const codeBody = parts[i + 2] || '';
+          html += `
+            <div class="code-box">
+              <div class="code-header">
+                <span>${escapeHtml(lang)}</span>
+                <button type="button" class="copy-code-btn" onclick="copyCodeBlock(this)">Copy</button>
+              </div>
+              <pre><code>${escapeHtml(codeBody)}</code></pre>
+            </div>`;
+        }
+      }
+      return html;
+    }
+
     function renderMessages() {
       const container = document.getElementById('messages');
       const chat = state.chats.find(c => c.id === state.activeChatId);
@@ -948,19 +1034,22 @@
         container.innerHTML = `
           <div class="empty-state">
             <h2>How can I help?</h2>
-            <p>Select a course folder from Google Drive and ask questions for fast lecture-based answers.</p>
+            <p>Upload your course lecture files inside the course folder and ask questions for lecture-based answers.</p>
           </div>`;
         return;
       }
       container.innerHTML = '';
-      chat.messages.forEach(m => {
+      chat.messages.forEach((m, idx) => {
         const div = document.createElement('div');
         div.className = 'msg ' + m.role;
-        div.innerHTML = m.content
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+        const isLastAi = m.role === 'ai' && idx === chat.messages.length - 1;
+        if (isLastAi && state.isGenerating && !m.content) {
+          div.innerHTML = `<div class="loading-box"><span class="spinner"></span><span>Loading...</span></div>`;
+        } else if (m.role === 'ai') {
+          div.innerHTML = formatAiContent(m.content);
+        } else {
+          div.textContent = m.content;
+        }
         container.appendChild(div);
       });
       container.scrollTop = container.scrollHeight;
@@ -977,29 +1066,32 @@
       const parts = [];
       quickFiles.forEach(f => {
         if (!f.isImage) {
-          parts.push(`[Attached File: ${f.name}]\n${f.content.slice(0, 10000)}`);
+          parts.push(`[Attached File: ${f.name}]\n${f.content.slice(0, 12000)}`);
         }
       });
 
-      const words = (query || '').toLowerCase().split(/\W+/).filter(w => w.length > 2);
-      const perLectureLimit = Math.max(1500, Math.floor(24000 / Math.max(1, lectures.length)));
+      const words = (query || '').toLowerCase().split(/\W+/).filter(w => w.length > 1);
+      const perLectureLimit = Math.max(2500, Math.floor(32000 / Math.max(1, lectures.length)));
 
       lectures.forEach(lec => {
-        const chunks = lec.content.match(/[\s\S]{1,3000}/g) || [];
-        const scored = chunks.map(chunk => {
+        const content = String(lec.content || '');
+        if (!content.trim()) return;
+        const chunks = content.match(/[\s\S]{1,2200}/g) || [];
+        const scored = chunks.map((chunk, idx) => {
           const lower = chunk.toLowerCase();
           let score = 0;
-          words.forEach(w => { if (lower.includes(w)) score++; });
+          words.forEach(w => {
+            if (lower.includes(w)) score += 3;
+          });
+          if (idx === 0) score += 1;
           return { chunk, score };
         });
         scored.sort((a, b) => b.score - a.score);
-        const selected = scored.slice(0, 2).map(s => s.chunk).join('\n...\n').slice(0, perLectureLimit);
-        if (selected) {
-          parts.push(`[Course Lecture: ${lec.name}]\n${selected}`);
-        }
+        const topChunks = scored.slice(0, 4).map(s => s.chunk).join('\n...\n').slice(0, perLectureLimit);
+        parts.push(`[Lecture File: ${lec.name}]\n${topChunks}`);
       });
 
-      return parts.join('\n\n====================\n\n').slice(0, 28000);
+      return parts.join('\n\n====================\n\n').slice(0, 36000);
     }
 
     async function streamGeminiModel(modelName, apiKey, systemPrompt, contents, onChunk) {
@@ -1100,6 +1192,7 @@
     }
 
     window.sendMessage = async () => {
+      if (state.isGenerating) return;
       const input = document.getElementById('promptInput');
       const rawText = input.value.trim();
       if (!rawText && state.quickFiles.length === 0) return;
@@ -1131,32 +1224,30 @@
       const currentQuickFiles = [...state.quickFiles];
       state.quickFiles = [];
       renderQuickFiles();
-      renderAll();
 
       const aiMsg = { role: 'ai', content: '' };
       chat.messages.push(aiMsg);
-      renderMessages();
+      state.isGenerating = true;
+      document.getElementById('sendBtn').disabled = true;
+      renderAll();
 
       const lectures = getLecturesByCourse(state.activeCourseId);
       const contextText = buildCourseLectureContext(lectures, currentQuickFiles, rawText);
       const images = currentQuickFiles.filter(f => f.isImage && f.base64);
 
-      const systemPrompt = `You are a direct exam and question solver for the course "${courseName}".
-Search inside the provided lectures of "${courseName}" and solve the question or image strictly following the lecture style and methods.
-Output ONLY the final answer or required code/steps in the same language as the question/lectures.
-STRICT RULES:
-- Do NOT write any comments, explanations, intros, outros, or conversational filler.
-- Do NOT write any Kurdish text or Kurdish explanations.
-- Be fast, concise, and exact.
+      const systemPrompt = `You are a strict lecture-aligned exam and question solver for "${courseName}".
+Carefully search and match the exact methods, formulas, notation, and code style in the uploaded course lecture files below.
+- If the answer is practical code (MATLAB, Java, C++, Python, etc.), put the code inside a fenced code block (\`\`\`language ... \`\`\`).
+- Output ONLY the direct answer or required code/steps matching the lecture style.
+- Do NOT add conversational filler, intros, outros, or unrequested explanations.
 
-Course Context:
-${contextText || 'No course files synced yet.'}`;
+Uploaded Course Lecture Files:
+${contextText || 'No lecture files uploaded for this course yet.'}`;
 
       const priorMessages = chat.messages.slice(0, -2);
-      const userTurnText = rawText || 'Solve the question shown in the attached image strictly using the course lectures.';
+      const userTurnText = rawText || 'Solve the question shown in the attached image strictly using the uploaded course lecture files.';
 
       try {
-        document.getElementById('sendBtn').disabled = true;
         await runGeminiAnswerOnly(
           systemPrompt,
           priorMessages,
@@ -1168,9 +1259,9 @@ ${contextText || 'No course files synced yet.'}`;
           }
         );
       } catch (err) {
-        aiMsg.content = `Connection failed: ${err.message}`;
-        renderMessages();
+        aiMsg.content = `Error: ${err.message}`;
       } finally {
+        state.isGenerating = false;
         document.getElementById('sendBtn').disabled = false;
         await saveAll();
         renderAll();
@@ -1180,8 +1271,6 @@ ${contextText || 'No course files synced yet.'}`;
     window.openSettings = () => {
       document.getElementById('geminiApiKey').value = state.settings.apiKey || '';
       document.getElementById('geminiModel').value = state.settings.geminiModel || 'gemini-3.5-flash-lite';
-      document.getElementById('appsScriptUrl').value = state.settings.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL;
-      document.getElementById('driveRootFolderId').value = state.settings.driveRootFolderId || DEFAULT_DRIVE_ROOT_ID;
       document.getElementById('settingsModal').classList.add('show');
     };
 
@@ -1190,18 +1279,14 @@ ${contextText || 'No course files synced yet.'}`;
     window.saveSettings = async () => {
       state.settings.apiKey = document.getElementById('geminiApiKey').value.trim();
       state.settings.geminiModel = document.getElementById('geminiModel').value.trim() || 'gemini-3.5-flash-lite';
-      state.settings.appsScriptUrl = document.getElementById('appsScriptUrl').value.trim() || DEFAULT_APPS_SCRIPT_URL;
-      state.settings.driveRootFolderId = document.getElementById('driveRootFolderId').value.trim() || DEFAULT_DRIVE_ROOT_ID;
       await saveAll();
       closeModal('settingsModal');
       renderAll();
-      await syncActiveCourseFolder(false);
     };
 
     renderAll();
     loadFromFirebase().then(() => {
       renderAll();
-      syncActiveCourseFolder(false);
     });
   </script>
 </body>
