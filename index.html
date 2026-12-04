@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gemini</title>
   <style>
-    :root { 
+    :root {
       --bg-main: #000000;
       --bg-sidebar: #0c0d10;
       --bg-input: #1e1f22;
@@ -579,4 +579,630 @@
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
         <button class="btn-primary" onclick="saveSettings()">Save</button>
-        <button class="btn-secondary" onclick="syncActiveCourseFolder
+        <button class="btn-secondary" onclick="syncActiveCourseFolder(true)">Sync Active Course</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBdqFJ7N4dUzMfmy_PBKgsXe8jN5jYsyRM",
+      authDomain: "studyai-4eeaa.firebaseapp.com",
+      projectId: "studyai-4eeaa",
+      storageBucket: "studyai-4eeaa.firebasestorage.app",
+      messagingSenderId: "255682036918",
+      appId: "1:255682036918:web:50aa38b1342f2622f75217"
+    };
+
+    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwbyc5XCKhBlSaOLodnEGj3lNYXzURdsHcbMaydGpEriX3LdraOAiPipPcEo5mshVGrBQ/exec";
+    const DEFAULT_DRIVE_ROOT_ID = "1iPYedW4O56kBqoTEuMFjO8L4hJ0kEMYZ";
+
+    const DEFAULT_COURSES = [
+      { id: 'c1', name: 'Image Processing' },
+      { id: 'c2', name: 'Data Communication' },
+      { id: 'c3', name: 'Data Structures' },
+      { id: 'c4', name: 'Network Technology' },
+      { id: 'c5', name: 'Computational Theory' }
+    ];
+
+    const savedSettings = JSON.parse(localStorage.getItem('fb_ai_settings')) || {};
+
+    let state = {
+      courses: JSON.parse(localStorage.getItem('fb_ai_courses')) || DEFAULT_COURSES,
+      activeCourseId: localStorage.getItem('fb_ai_active_course') || 'c1',
+      chats: JSON.parse(localStorage.getItem('fb_ai_chats')) || [],
+      lectures: JSON.parse(localStorage.getItem('fb_ai_lectures')) || [],
+      activeChatId: null,
+      quickFiles: [],
+      settings: {
+        apiKey: savedSettings.apiKey || '',
+        geminiModel: savedSettings.geminiModel || 'gemini-3.5-flash-lite',
+        appsScriptUrl: savedSettings.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL,
+        driveRootFolderId: savedSettings.driveRootFolderId || DEFAULT_DRIVE_ROOT_ID
+      }
+    };
+
+    let db = null;
+    let workspaceDocRef = null;
+    let firebaseConnected = false;
+
+    try {
+      if (FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('YOUR_')) {
+        const app = initializeApp(FIREBASE_CONFIG);
+        db = getFirestore(app);
+        workspaceDocRef = doc(db, 'study_ai_workspaces', 'main_workspace');
+        firebaseConnected = true;
+      }
+    } catch (e) {
+      console.warn('Firebase init warning:', e);
+    }
+
+    async function loadFromFirebase() {
+      if (!firebaseConnected || !workspaceDocRef) return;
+      try {
+        const snap = await getDoc(workspaceDocRef);
+        if (snap.exists()) {
+          const remote = snap.data();
+          if (Array.isArray(remote.courses) && remote.courses.length) state.courses = remote.courses;
+          if (remote.activeCourseId) state.activeCourseId = remote.activeCourseId;
+          if (Array.isArray(remote.chats)) state.chats = remote.chats;
+          if (Array.isArray(remote.lectures)) state.lectures = remote.lectures;
+          if (remote.settings) {
+            state.settings = {
+              ...state.settings,
+              ...remote.settings,
+              appsScriptUrl: remote.settings.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL,
+              driveRootFolderId: remote.settings.driveRootFolderId || DEFAULT_DRIVE_ROOT_ID
+            };
+          }
+          localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
+          localStorage.setItem('fb_ai_active_course', state.activeCourseId);
+          localStorage.setItem('fb_ai_chats', JSON.stringify(state.chats));
+          localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
+          localStorage.setItem('fb_ai_settings', JSON.stringify(state.settings));
+        }
+      } catch (err) {
+        console.warn('Firebase load error:', err);
+      }
+    }
+
+    async function saveAll() {
+      localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
+      localStorage.setItem('fb_ai_active_course', state.activeCourseId);
+      localStorage.setItem('fb_ai_chats', JSON.stringify(state.chats));
+      localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
+      localStorage.setItem('fb_ai_settings', JSON.stringify(state.settings));
+
+      if (firebaseConnected && workspaceDocRef) {
+        try {
+          document.getElementById('syncStatus').textContent = 'Saving...';
+          await setDoc(workspaceDocRef, {
+            courses: state.courses,
+            activeCourseId: state.activeCourseId,
+            chats: state.chats,
+            lectures: state.lectures,
+            settings: state.settings,
+            updatedAt: Date.now()
+          }, { merge: true });
+          document.getElementById('syncStatus').textContent = 'Firebase Saved';
+        } catch (err) {
+          document.getElementById('syncStatus').textContent = 'Local Saved';
+        }
+      } else {
+        document.getElementById('syncStatus').textContent = 'Configure Firebase';
+      }
+    }
+
+    window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('closed');
+    window.togglePlusMenu = e => { e.stopPropagation(); document.getElementById('plusMenu').classList.toggle('show'); };
+    window.closePlusMenuOnOutside = () => {
+      const m = document.getElementById('plusMenu');
+      if (m && m.classList.contains('show')) m.classList.remove('show');
+    };
+    window.triggerUploadFiles = () => { closePlusMenuOnOutside(); document.getElementById('quickFileInput').click(); };
+    window.triggerTakePhoto = () => { closePlusMenuOnOutside(); document.getElementById('cameraInput').click(); };
+    window.triggerGallery = () => { closePlusMenuOnOutside(); document.getElementById('galleryInput').click(); };
+
+    function getActiveCourse() {
+      return state.courses.find(c => c.id === state.activeCourseId) || state.courses[0];
+    }
+
+    function getLecturesByCourse(courseId) {
+      return state.lectures.filter(l => l.courseId === courseId);
+    }
+
+    function renderAll() {
+      const courseList = document.getElementById('courseList');
+      courseList.innerHTML = '';
+
+      for (const c of state.courses) {
+        const lecs = getLecturesByCourse(c.id);
+        const li = document.createElement('li');
+        li.className = 'list-item' + (c.id === state.activeCourseId ? ' active' : '');
+        li.innerHTML = `<span>${c.name}</span><span class="badge">${lecs.length}</span>`;
+        li.onclick = async () => {
+          state.activeCourseId = c.id;
+          await saveAll();
+          renderAll();
+          syncActiveCourseFolder(false);
+        };
+        courseList.appendChild(li);
+      }
+
+      const activeCourse = getActiveCourse();
+      if (activeCourse) {
+        const activeLecs = getLecturesByCourse(activeCourse.id);
+        document.getElementById('activeCourseName').textContent = activeCourse.name;
+        document.getElementById('activeLectureCount').textContent = `${activeLecs.length} files`;
+      }
+
+      const chatList = document.getElementById('chatList');
+      chatList.innerHTML = '';
+      state.chats.slice().reverse().forEach(chat => {
+        const li = document.createElement('li');
+        li.className = 'list-item' + (chat.id === state.activeChatId ? ' active' : '');
+
+        const span = document.createElement('span');
+        span.className = 'chat-title-text';
+        span.textContent = chat.title;
+        span.onclick = () => {
+          if (chat.courseId) {
+            state.activeCourseId = chat.courseId;
+          }
+          state.activeChatId = chat.id;
+          renderMessages();
+          renderAll();
+          syncActiveCourseFolder(false);
+        };
+
+        const renameBtn = document.createElement('button');
+        renameBtn.className = 'rename-btn';
+        renameBtn.title = 'Rename';
+        renameBtn.textContent = '✎';
+        renameBtn.onclick = async e => {
+          e.stopPropagation();
+          const nextName = prompt('Rename topic:', chat.title);
+          if (nextName && nextName.trim()) {
+            chat.title = nextName.trim();
+            await saveAll();
+            renderAll();
+          }
+        };
+
+        li.appendChild(span);
+        li.appendChild(renameBtn);
+        chatList.appendChild(li);
+      });
+
+      renderMessages();
+    }
+
+    window.startNewChat = () => {
+      state.activeChatId = null;
+      state.quickFiles = [];
+      renderQuickFiles();
+      renderMessages();
+      syncActiveCourseFolder(false);
+    };
+
+    window.addNewCourse = async () => {
+      const name = prompt('Enter course name (matching Google Drive subfolder):');
+      if (!name || !name.trim()) return;
+      const newC = { id: 'c_' + Date.now(), name: name.trim() };
+      state.courses.push(newC);
+      state.activeCourseId = newC.id;
+      await saveAll();
+      renderAll();
+      await syncActiveCourseFolder(false);
+    };
+
+    window.openCourseManager = () => {
+      const course = getActiveCourse();
+      if (!course) return;
+      document.getElementById('modalCourseTitle').textContent = `${course.name} Folder`;
+      renderCourseLectures();
+      document.getElementById('courseModal').classList.add('show');
+    };
+
+    function renderCourseLectures() {
+      const lecs = getLecturesByCourse(state.activeCourseId);
+      const container = document.getElementById('courseLecturesList');
+      if (lecs.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">No files synced from Google Drive yet.</p>';
+        return;
+      }
+      container.innerHTML = '';
+      lecs.forEach(l => {
+        const div = document.createElement('div');
+        div.className = 'lecture-item';
+        div.innerHTML = `<span>${l.name}</span>`;
+        container.appendChild(div);
+      });
+    }
+
+    window.syncActiveCourseFolder = async (showAlert = false) => {
+      const course = getActiveCourse();
+      const scriptUrl = (document.getElementById('appsScriptUrl')?.value || state.settings.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL).trim();
+      const rootId = (document.getElementById('driveRootFolderId')?.value || state.settings.driveRootFolderId || DEFAULT_DRIVE_ROOT_ID).trim();
+
+      if (!course || !scriptUrl || !rootId) {
+        if (showAlert) {
+          alert('Set Apps Script Web App URL and Main Google Drive Root Folder ID in Settings first.');
+        }
+        return;
+      }
+
+      try {
+        document.getElementById('syncStatus').textContent = `Syncing ${course.name}...`;
+        const sep = scriptUrl.includes('?') ? '&' : '?';
+        const endpoint = `${scriptUrl}${sep}folderId=${encodeURIComponent(rootId)}&course=${encodeURIComponent(course.name)}`;
+        const res = await fetch(endpoint);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        const incoming = Array.isArray(data.lectures) ? data.lectures : [];
+        const otherCourseLectures = state.lectures.filter(l => l.courseId !== course.id);
+        const mapped = incoming.map((item, idx) => ({
+          id: `lec_${course.id}_${idx}_${Date.now()}`,
+          courseId: course.id,
+          name: item.name || `${course.name}_file_${idx + 1}`,
+          content: String(item.content || '').slice(0, 60000)
+        }));
+
+        state.lectures = [...otherCourseLectures, ...mapped];
+        await saveAll();
+        renderCourseLectures();
+        renderAll();
+        if (showAlert) {
+          alert(`Synced ${mapped.length} file(s) from "${data.matchedFolder || course.name}" into Firebase.`);
+        }
+      } catch (err) {
+        document.getElementById('syncStatus').textContent = 'Sync Error';
+        if (showAlert) {
+          alert(`Drive sync failed: ${err.message}`);
+        }
+      }
+    };
+
+    window.handleQuickFiles = async e => {
+      for (const file of Array.from(e.target.files)) {
+        const text = await file.text();
+        state.quickFiles.push({ name: file.name, content: text, isImage: false });
+      }
+      e.target.value = '';
+      renderQuickFiles();
+    };
+
+    function compressImageToBase64(file, maxDim = 1024, quality = 0.78) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve({
+              base64: dataUrl.split(',')[1] || '',
+              mimeType: 'image/jpeg'
+            });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.handleImageFiles = async (e, sourceLabel) => {
+      for (const file of Array.from(e.target.files)) {
+        const { base64, mimeType } = await compressImageToBase64(file);
+        state.quickFiles.push({
+          name: file.name || `${sourceLabel}_question.jpg`,
+          content: `[Question Image: ${file.name || sourceLabel}]`,
+          isImage: true,
+          base64,
+          mimeType
+        });
+      }
+      e.target.value = '';
+      renderQuickFiles();
+    };
+
+    function renderQuickFiles() {
+      const box = document.getElementById('attachedPreview');
+      box.innerHTML = '';
+      state.quickFiles.forEach((f, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'file-chip';
+        chip.innerHTML = `<span>${f.isImage ? '🖼' : '📄'} ${f.name}</span><span style="cursor:pointer;" onclick="removeQuickFile(${idx})">✕</span>`;
+        box.appendChild(chip);
+      });
+    }
+
+    window.removeQuickFile = idx => {
+      state.quickFiles.splice(idx, 1);
+      renderQuickFiles();
+    };
+
+    function renderMessages() {
+      const container = document.getElementById('messages');
+      const chat = state.chats.find(c => c.id === state.activeChatId);
+      if (!chat || chat.messages.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h2>How can I help?</h2>
+            <p>Select a course folder from Google Drive and ask questions for fast lecture-based answers.</p>
+          </div>`;
+        return;
+      }
+      container.innerHTML = '';
+      chat.messages.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'msg ' + m.role;
+        div.innerHTML = m.content
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+        container.appendChild(div);
+      });
+      container.scrollTop = container.scrollHeight;
+    }
+
+    window.handleKey = e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    };
+
+    function buildCourseLectureContext(lectures, quickFiles, query) {
+      const parts = [];
+      quickFiles.forEach(f => {
+        if (!f.isImage) {
+          parts.push(`[Attached File: ${f.name}]\n${f.content.slice(0, 10000)}`);
+        }
+      });
+
+      const words = (query || '').toLowerCase().split(/\W+/).filter(w => w.length > 2);
+      const perLectureLimit = Math.max(1500, Math.floor(24000 / Math.max(1, lectures.length)));
+
+      lectures.forEach(lec => {
+        const chunks = lec.content.match(/[\s\S]{1,3000}/g) || [];
+        const scored = chunks.map(chunk => {
+          const lower = chunk.toLowerCase();
+          let score = 0;
+          words.forEach(w => { if (lower.includes(w)) score++; });
+          return { chunk, score };
+        });
+        scored.sort((a, b) => b.score - a.score);
+        const selected = scored.slice(0, 2).map(s => s.chunk).join('\n...\n').slice(0, perLectureLimit);
+        if (selected) {
+          parts.push(`[Course Lecture: ${lec.name}]\n${selected}`);
+        }
+      });
+
+      return parts.join('\n\n====================\n\n').slice(0, 28000);
+    }
+
+    async function streamGeminiModel(modelName, apiKey, systemPrompt, contents, onChunk) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemPrompt }] },
+          contents
+        })
+      });
+
+      if (!res.ok) {
+        let errMsg = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          errMsg = errJson.error?.message || errMsg;
+        } catch (_) {}
+        throw new Error(errMsg);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let fullText = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('data:')) continue;
+          const jsonStr = trimmed.slice(5).trim();
+          if (!jsonStr || jsonStr === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const parts = parsed.candidates?.[0]?.content?.parts || [];
+            for (const p of parts) {
+              if (p.text) {
+                fullText += p.text;
+                onChunk(fullText);
+              }
+            }
+          } catch (_) {}
+        }
+      }
+      return fullText;
+    }
+
+    async function runGeminiAnswerOnly(systemPrompt, historyMessages, images, latestText, onChunk) {
+      const apiKey = (state.settings.apiKey || '').trim();
+      const primaryModel = (state.settings.geminiModel || 'gemini-3.5-flash-lite').trim();
+      const fallbackModel = primaryModel.includes('lite') ? 'gemini-3.5-flash' : 'gemini-3.5-flash-lite';
+
+      if (!apiKey) {
+        throw new Error('Please enter your Gemini API Key in Settings (= -> ⚙).');
+      }
+
+      const contents = historyMessages.map(m => ({
+        role: m.role === 'ai' ? 'model' : 'user',
+        parts: [{ text: m.content }]
+      }));
+
+      const lastParts = [];
+      if (latestText) lastParts.push({ text: latestText });
+      images.forEach(img => {
+        lastParts.push({
+          inline_data: {
+            mime_type: img.mimeType || 'image/jpeg',
+            data: img.base64
+          }
+        });
+      });
+      contents.push({ role: 'user', parts: lastParts });
+
+      try {
+        return await streamGeminiModel(primaryModel, apiKey, systemPrompt, contents, onChunk);
+      } catch (err) {
+        const msg = (err.message || '').toLowerCase();
+        if (msg.includes('high demand') || msg.includes('overloaded') || msg.includes('503') || msg.includes('429')) {
+          return await streamGeminiModel(fallbackModel, apiKey, systemPrompt, contents, onChunk);
+        }
+        throw err;
+      }
+    }
+
+    async function autoTitleChatIfNeeded(chat, promptText, courseName) {
+      if (!chat.autoTitled && chat.title.endsWith('Question')) {
+        const clean = (promptText || '').replace(/\s+/g, ' ').trim();
+        chat.title = clean ? clean.slice(0, 32) : `${courseName} Topic`;
+        chat.autoTitled = true;
+      }
+    }
+
+    window.sendMessage = async () => {
+      const input = document.getElementById('promptInput');
+      const rawText = input.value.trim();
+      if (!rawText && state.quickFiles.length === 0) return;
+
+      const activeCourse = getActiveCourse();
+      const courseName = activeCourse ? activeCourse.name : 'Course';
+
+      let chat = state.chats.find(c => c.id === state.activeChatId);
+      if (!chat) {
+        chat = {
+          id: 'chat_' + Date.now(),
+          title: `${courseName} Question`,
+          courseId: state.activeCourseId,
+          autoTitled: false,
+          messages: []
+        };
+        state.chats.push(chat);
+        state.activeChatId = chat.id;
+      }
+
+      await autoTitleChatIfNeeded(chat, rawText, courseName);
+
+      const displayPrompt = state.quickFiles.length > 0
+        ? `${rawText || 'Solve question from image'}\n\n[Attachments: ${state.quickFiles.map(f => f.name).join(', ')}]`
+        : rawText;
+
+      chat.messages.push({ role: 'user', content: displayPrompt });
+      input.value = '';
+      const currentQuickFiles = [...state.quickFiles];
+      state.quickFiles = [];
+      renderQuickFiles();
+      renderAll();
+
+      const aiMsg = { role: 'ai', content: '' };
+      chat.messages.push(aiMsg);
+      renderMessages();
+
+      const lectures = getLecturesByCourse(state.activeCourseId);
+      const contextText = buildCourseLectureContext(lectures, currentQuickFiles, rawText);
+      const images = currentQuickFiles.filter(f => f.isImage && f.base64);
+
+      const systemPrompt = `You are a direct exam and question solver for the course "${courseName}".
+Search inside the provided lectures of "${courseName}" and solve the question or image strictly following the lecture style and methods.
+Output ONLY the final answer or required code/steps in the same language as the question/lectures.
+STRICT RULES:
+- Do NOT write any comments, explanations, intros, outros, or conversational filler.
+- Do NOT write any Kurdish text or Kurdish explanations.
+- Be fast, concise, and exact.
+
+Course Context:
+${contextText || 'No course files synced yet.'}`;
+
+      const priorMessages = chat.messages.slice(0, -2);
+      const userTurnText = rawText || 'Solve the question shown in the attached image strictly using the course lectures.';
+
+      try {
+        document.getElementById('sendBtn').disabled = true;
+        await runGeminiAnswerOnly(
+          systemPrompt,
+          priorMessages,
+          images,
+          userTurnText,
+          partialText => {
+            aiMsg.content = partialText;
+            renderMessages();
+          }
+        );
+      } catch (err) {
+        aiMsg.content = `Connection failed: ${err.message}`;
+        renderMessages();
+      } finally {
+        document.getElementById('sendBtn').disabled = false;
+        await saveAll();
+        renderAll();
+      }
+    };
+
+    window.openSettings = () => {
+      document.getElementById('geminiApiKey').value = state.settings.apiKey || '';
+      document.getElementById('geminiModel').value = state.settings.geminiModel || 'gemini-3.5-flash-lite';
+      document.getElementById('appsScriptUrl').value = state.settings.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL;
+      document.getElementById('driveRootFolderId').value = state.settings.driveRootFolderId || DEFAULT_DRIVE_ROOT_ID;
+      document.getElementById('settingsModal').classList.add('show');
+    };
+
+    window.closeModal = id => document.getElementById(id).classList.remove('show');
+
+    window.saveSettings = async () => {
+      state.settings.apiKey = document.getElementById('geminiApiKey').value.trim();
+      state.settings.geminiModel = document.getElementById('geminiModel').value.trim() || 'gemini-3.5-flash-lite';
+      state.settings.appsScriptUrl = document.getElementById('appsScriptUrl').value.trim() || DEFAULT_APPS_SCRIPT_URL;
+      state.settings.driveRootFolderId = document.getElementById('driveRootFolderId').value.trim() || DEFAULT_DRIVE_ROOT_ID;
+      await saveAll();
+      closeModal('settingsModal');
+      renderAll();
+      await syncActiveCourseFolder(false);
+    };
+
+    renderAll();
+    loadFromFirebase().then(() => {
+      renderAll();
+      syncActiveCourseFolder(false);
+    });
+  </script>
+</body>
+</html>
