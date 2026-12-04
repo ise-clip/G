@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini</title>
+  <style>
+    :root {
+      --bg-main: #000000;
+      --bg-sidebar: #0c0d10;
+      --bg-input: #1e1f22;
+      --bg-card: #151619;
+      --text-main: #e6e7e9;
+      --text-muted: #9aa0a6;
+      --accent-blue: #1a73e8;
+      --accent-glow: rgba(26, 115, 232, 0.24);
+      --border-color: #27292d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 105%, var(--accent-glow) 0%, #050814 34%, var(--bg-main) 70%);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 285px;
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      transition: transform 0.25s ease;
+      z-index: 100;
+    }
+
+    .sidebar.closed {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      transform: translateX(-100%);
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 6px 9px;
+      border-radius: 50%;
+    }
+
+    .icon-btn:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .new-chat-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      border: none;
+      padding: 12px 16px;
+      border-radius: 24px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .course-list, .chat-list {
+      list-style: none;
+      overflow-y: auto;
+      margin-bottom: 14px;
+    }
+
+    .course-list {
+      max-height: 38%;
+    }
+
+    .chat-list {
+      flex: 1;
+    }
+
+    .list-item {
+      padding: 9px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .list-item:hover, .list-item.active {
+      background-color: #1d1f24;
+    }
+
+    .list-item.active {
+      border-left: 3px solid var(--accent-blue);
+    }
+
+    .chat-title-text {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rename-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .rename-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .badge {
+      background: #282a2e;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 10px;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border-color);
+      padding-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-text {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      position: relative;
+    }
+
+    .topbar {
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .course-pill {
+      background: rgba(30, 31, 34, 0.88);
+      border: 1px solid var(--border-color);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 10%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .messages { padding: 14px; }
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--text-muted);
+      max-width: 430px;
+    }
+
+    .empty-state h2 {
+      color: var(--text-main);
+      font-weight: 500;
+      margin-bottom: 8px;
+      font-size: 1.2rem;
+    }
+
+    .msg {
+      max-width: 85%;
+      line-height: 1.6;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background-color: var(--bg-input);
+      padding: 11px 16px;
+      border-radius: 20px 20px 4px 20px;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      width: 100%;
+      padding: 6px 4px;
+    }
+
+    .msg.ai pre {
+      background: #121316;
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      border-radius: 10px;
+      overflow-x: auto;
+      margin: 10px 0;
+      font-family: Consolas, monospace;
+      font-size: 0.88rem;
+    }
+
+    .input-wrapper {
+      padding: 10px 10% 20px 10%;
+      position: relative;
+    }
+
+    @media (max-width: 768px) {
+      .input-wrapper { padding: 8px 14px 18px 14px; }
+    }
+
+    .plus-menu {
+      position: absolute;
+      bottom: 76px;
+      left: 10%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 185px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      z-index: 150;
+    }
+
+    @media (max-width: 768px) {
+      .plus-menu { left: 14px; bottom: 72px; }
+    }
+
+    .plus-menu.show {
+      display: flex;
+    }
+
+    .plus-menu-item {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      padding: 10px 12px;
+      border-radius: 10px;
+      text-align: left;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .plus-menu-item:hover {
+      background: var(--bg-input);
+    }
+
+    .attached-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .file-chip {
+      background: #1a2332;
+      border: 1px solid #2e405e;
+      color: #a8c7fa;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .input-box {
+      background-color: var(--bg-input);
+      border-radius: 28px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .plus-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 1.5rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 1rem;
+      resize: none;
+      max-height: 140px;
+      padding: 8px 4px;
+      outline: none;
+      line-height: 1.4;
+    }
+
+    .send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--accent-blue);
+      color: white;
+      font-size: 1.1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 520px;
+      padding: 20px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .form-group input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 10px 12px;
+      border-radius: 10px;
+      outline: none;
+    }
+
+    .btn-primary {
+      background: var(--accent-blue);
+      color: white;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .btn-secondary {
+      background: #282a2e;
+      color: var(--text-main);
+      border: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .lecture-item {
+      background: var(--bg-input);
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body onclick="closePlusMenuOnOutside(event)">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="brand">Gemini</span>
+      <button class="icon-btn" onclick="toggleSidebar()">✕</button>
+    </div>
+
+    <button class="new-chat-btn" onclick="startNewChat()">
+      <span>✎</span>
+      <span>New chat</span>
+    </button>
+
+    <div class="section-title">
+      <span>All Courses</span>
+      <button class="icon-btn" style="font-size: 1rem;" onclick="addNewCourse()">+</button>
+    </div>
+    <ul class="course-list" id="courseList"></ul>
+
+    <div class="section-title">
+      <span>Recent</span>
+    </div>
+    <ul class="chat-list" id="chatList"></ul>
+
+    <div class="sidebar-footer">
+      <button class="icon-btn" onclick="openSettings()">⚙</button>
+      <span class="status-text" id="syncStatus">Firebase Ready</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" onclick="toggleSidebar()">=</button>
+      <div class="course-pill" onclick="openCourseManager()">
+        <span id="activeCourseName">Image Processing</span>
+        <span class="badge" id="activeLectureCount">0 files</span>
+        <span>📂</span>
+      </div>
+    </header>
+
+    <div class="messages" id="messages">
+      <div class="empty-state">
+        <h2>How can I help?</h2>
+        <p>Select a course folder from Google Drive and ask questions for fast lecture-based answers.</p>
+      </div>
+    </div>
+
+    <div class="input-wrapper">
+      <div class="plus-menu" id="plusMenu" onclick="event.stopPropagation()">
+        <button class="plus-menu-item" onclick="triggerUploadFiles()">
+          <span>📄</span>
+          <span>Upload Files</span>
+        </button>
+        <button class="plus-menu-item" onclick="triggerTakePhoto()">
+          <span>📷</span>
+          <span>Take Photo</span>
+        </button>
+        <button class="plus-menu-item" onclick="triggerGallery()">
+          <span>🖼</span>
+          <span>Choose from Gallery</span>
+        </button>
+      </div>
+
+      <input type="file" id="quickFileInput" hidden multiple accept=".txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json" onchange="handleQuickFiles(event)" />
+      <input type="file" id="cameraInput" hidden accept="image/*" capture="environment" onchange="handleImageFiles(event, 'Camera')" />
+      <input type="file" id="galleryInput" hidden multiple accept="image/*" onchange="handleImageFiles(event, 'Gallery')" />
+
+      <div class="attached-preview" id="attachedPreview"></div>
+      <div class="input-box">
+        <button class="plus-btn" id="plusBtn" onclick="togglePlusMenu(event)">+</button>
+        <textarea id="promptInput" rows="1" placeholder="Ask anything..." onkeydown="handleKey(event)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">↑</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="courseModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="modalCourseTitle" style="margin:0;">Course Folder</h3>
+        <button class="icon-btn" onclick="closeModal('courseModal')">✕</button>
+      </div>
+      <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:14px;">
+        Lectures are synced automatically from the matching course subfolder inside your main Google Drive folder and stored in Firebase.
+      </p>
+      <div style="margin-bottom:14px;">
+        <button class="btn-primary" onclick="syncActiveCourseFolder(true)">Sync Course Folder Now</button>
+      </div>
+      <div id="courseLecturesList"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0;">Settings</h3>
+        <button class="icon-btn" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Gemini API Key</label>
+        <input type="password" id="geminiApiKey" placeholder="AIza..." />
+      </div>
+      <div class="form-group">
+        <label>Gemini Model</label>
+        <input type="text" id="geminiModel" value="gemini-3.5-flash-lite" />
+      </div>
+      <div class="form-group">
+        <label>Apps Script Web App URL</label>
+        <input type="text" id="appsScriptUrl" value="https://script.google.com/macros/s/AKfycbwbyc5XCKhBlSaOLodnEGj3lNYXzURdsHcbMaydGpEriX3LdraOAiPipPcEo5mshVGrBQ/exec" />
+      </div>
+      <div class="form-group">
+        <label>Main Google Drive Root Folder ID</label>
+        <input type="text" id="driveRootFolderId" value="1iPYedW4O56kBqoTEuMFjO8L4hJ0kEMYZ" />
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
+        <button class="btn-primary" onclick="saveSettings()">Save</button>
+        <button class="btn-secondary" onclick="syncActiveCourseFolder
