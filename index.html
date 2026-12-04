@@ -15,8 +15,9 @@
       --bg-card: #151619;
       --text-main: #e6e7e9;
       --text-muted: #9aa0a6;
-      --silver-btn: #b8bec7;
+      --silver-btn: #9aa0a6;
       --accent-blue: #1a73e8;
+      --bright-blue: #2b82f6;
       --accent-glow: rgba(26, 115, 232, 0.24);
       --border-color: #27292d;
     }
@@ -39,7 +40,7 @@
     }
 
     *::-webkit-scrollbar-thumb {
-      background: rgba(154, 160, 166, 0.22);
+      background: rgba(154, 160, 166, 0.2);
       border-radius: 999px;
     }
 
@@ -126,7 +127,7 @@
       overflow-x: hidden;
       overscroll-behavior: contain;
       scrollbar-width: thin;
-      scrollbar-color: rgba(154, 160, 166, 0.22) transparent;
+      scrollbar-color: rgba(154, 160, 166, 0.2) transparent;
       padding-right: 2px;
     }
 
@@ -210,7 +211,7 @@
       flex-shrink: 0;
     }
 
-    .course-context-menu {
+    .floating-context-menu {
       position: fixed;
       background: var(--bg-card);
       border: 1px solid var(--border-color);
@@ -219,16 +220,16 @@
       display: none;
       flex-direction: column;
       gap: 3px;
-      min-width: 145px;
+      min-width: 150px;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
       z-index: 260;
     }
 
-    .course-context-menu.show {
+    .floating-context-menu.show {
       display: flex;
     }
 
-    .course-context-btn {
+    .floating-context-btn {
       background: transparent;
       border: none;
       color: var(--text-main);
@@ -239,11 +240,11 @@
       cursor: pointer;
     }
 
-    .course-context-btn:hover {
+    .floating-context-btn:hover {
       background: var(--bg-input);
     }
 
-    .course-context-btn.danger {
+    .floating-context-btn.danger {
       color: #ff8a95;
     }
 
@@ -360,7 +361,7 @@
       width: 16px;
       height: 16px;
       border: 2px solid rgba(255, 255, 255, 0.2);
-      border-top-color: var(--silver-btn);
+      border-top-color: var(--bright-blue);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -399,9 +400,9 @@
     }
 
     .copy-code-btn:hover {
-      background: var(--silver-btn);
-      border-color: var(--silver-btn);
-      color: #0b0d10;
+      background: var(--bright-blue);
+      border-color: var(--bright-blue);
+      color: #fff;
     }
 
     .code-box pre {
@@ -530,6 +531,12 @@
       font-weight: 700;
       cursor: pointer;
       flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .send-btn.ready {
+      background-color: var(--bright-blue);
+      color: #ffffff;
     }
 
     .send-btn:disabled {
@@ -564,7 +571,7 @@
     }
 
     .form-group {
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .form-group label {
@@ -583,11 +590,12 @@
       border-radius: 10px;
       outline: none;
       font-size: 16px;
+      margin-bottom: 6px;
     }
 
     .btn-primary {
-      background: var(--silver-btn);
-      color: #0b0d10;
+      background: var(--bright-blue);
+      color: #ffffff;
       font-weight: 600;
       border: none;
       padding: 9px 16px;
@@ -611,6 +619,13 @@
       margin-bottom: 8px;
       font-size: 0.88rem;
       gap: 10px;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+    }
+
+    .lecture-item:hover {
+      background: #25272c;
     }
 
     .lecture-name {
@@ -618,39 +633,6 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-
-    .lecture-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .dl-btn {
-      background: #182b45;
-      color: #9ec5ff;
-      border: 1px solid #2b4c7e;
-      padding: 4px 10px;
-      border-radius: 7px;
-      cursor: pointer;
-      font-size: 0.78rem;
-    }
-
-    .dl-btn:hover {
-      background: var(--accent-blue);
-      color: #fff;
-      border-color: var(--accent-blue);
-    }
-
-    .del-btn {
-      background: #3a181c;
-      color: #ff8a95;
-      border: none;
-      padding: 4px 9px;
-      border-radius: 7px;
-      cursor: pointer;
-      font-size: 0.78rem;
     }
   </style>
 </head>
@@ -686,9 +668,9 @@
     </div>
   </aside>
 
-  <div class="course-context-menu" id="courseContextMenu" onclick="event.stopPropagation()">
-    <button type="button" class="course-context-btn" id="ctxRenameCourseBtn">Rename</button>
-    <button type="button" class="course-context-btn danger" id="ctxDeleteCourseBtn">Delete</button>
+  <div class="floating-context-menu" id="floatingContextMenu" onclick="event.stopPropagation()">
+    <button type="button" class="floating-context-btn" id="ctxPrimaryBtn">Rename</button>
+    <button type="button" class="floating-context-btn danger" id="ctxSecondaryBtn">Delete</button>
   </div>
 
   <main class="main">
@@ -744,11 +726,11 @@
         <button class="icon-btn" onclick="closeModal('courseModal')">✕</button>
       </div>
       <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:14px;">
-        Upload any file (PDF, Word, PowerPoint, text, code, or image) for this course. You can download any uploaded file back anytime.
+        Upload any file (PDF, Word, PowerPoint, text, code, or image) for this course. Long-press or right-click any file to Download or Delete.
       </p>
       <div style="margin-bottom:14px;">
         <input type="file" id="courseFileInput" hidden multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json,.csv,.xml,image/*" onchange="handleCourseFilesUpload(event)" />
-        <button class="btn-primary" id="uploadCourseBtn" onclick="document.getElementById('courseFileInput').click()">Upload Lecture Files</button>
+        <button type="button" class="btn-primary" id="uploadCourseBtn" onclick="document.getElementById('courseFileInput').click()">Upload Lecture</button>
       </div>
       <div id="courseLecturesList"></div>
     </div>
@@ -761,8 +743,12 @@
         <button class="icon-btn" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="form-group">
-        <label>Gemini API Key</label>
-        <input type="password" id="geminiApiKey" placeholder="AIza..." />
+        <label>Gemini API Keys (up to 5 keys - auto fallback)</label>
+        <input type="password" id="geminiApiKey1" placeholder="API Key 1 (AIza...)" />
+        <input type="password" id="geminiApiKey2" placeholder="API Key 2 (optional)" />
+        <input type="password" id="geminiApiKey3" placeholder="API Key 3 (optional)" />
+        <input type="password" id="geminiApiKey4" placeholder="API Key 4 (optional)" />
+        <input type="password" id="geminiApiKey5" placeholder="API Key 5 (optional)" />
       </div>
       <div class="form-group">
         <label>Gemini Model</label>
@@ -800,6 +786,9 @@
     ];
 
     const savedSettings = JSON.parse(localStorage.getItem('fb_ai_settings')) || {};
+    const initialKeys = Array.isArray(savedSettings.apiKeys) && savedSettings.apiKeys.length
+      ? savedSettings.apiKeys.slice(0, 5)
+      : (savedSettings.apiKey ? [savedSettings.apiKey] : []);
 
     let state = {
       courses: JSON.parse(localStorage.getItem('fb_ai_courses')) || DEFAULT_COURSES,
@@ -809,9 +798,10 @@
       activeChatId: null,
       quickFiles: [],
       isGenerating: false,
-      contextCourseId: null,
+      contextTarget: null,
       settings: {
-        apiKey: savedSettings.apiKey || '',
+        apiKeys: initialKeys,
+        apiKey: initialKeys[0] || '',
         geminiModel: savedSettings.geminiModel || 'gemini-3.5-flash-lite'
       }
     };
@@ -908,6 +898,7 @@
       const sendBtn = document.getElementById('sendBtn');
       const hasInput = Boolean(input.value.trim()) || state.quickFiles.length > 0;
       sendBtn.disabled = state.isGenerating || !hasInput;
+      sendBtn.classList.toggle('ready', hasInput && !state.isGenerating);
     };
 
     async function loadFromFirebase() {
@@ -921,8 +912,12 @@
           if (Array.isArray(remote.chats)) state.chats = remote.chats;
           if (Array.isArray(remote.lectures)) state.lectures = remote.lectures;
           if (remote.settings) {
+            const remoteKeys = Array.isArray(remote.settings.apiKeys) && remote.settings.apiKeys.length
+              ? remote.settings.apiKeys.slice(0, 5)
+              : (remote.settings.apiKey ? [remote.settings.apiKey] : state.settings.apiKeys);
             state.settings = {
-              apiKey: remote.settings.apiKey || state.settings.apiKey || '',
+              apiKeys: remoteKeys,
+              apiKey: remoteKeys[0] || '',
               geminiModel: remote.settings.geminiModel || state.settings.geminiModel || 'gemini-3.5-flash-lite'
             };
           }
@@ -1026,71 +1021,152 @@
     window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('closed');
     window.togglePlusMenu = e => {
       e.stopPropagation();
-      hideCourseContextMenu();
+      hideFloatingContextMenu();
       document.getElementById('plusMenu').classList.toggle('show');
     };
-    function hideCourseContextMenu() {
-      const ctx = document.getElementById('courseContextMenu');
+
+    function hideFloatingContextMenu() {
+      const ctx = document.getElementById('floatingContextMenu');
       if (ctx) ctx.classList.remove('show');
-      state.contextCourseId = null;
+      state.contextTarget = null;
     }
+
     window.closeFloatingMenusOnOutside = () => {
       const m = document.getElementById('plusMenu');
       if (m && m.classList.contains('show')) m.classList.remove('show');
-      hideCourseContextMenu();
+      hideFloatingContextMenu();
     };
+
     window.triggerUploadFiles = () => { closeFloatingMenusOnOutside(); document.getElementById('quickFileInput').click(); };
     window.triggerTakePhoto = () => { closeFloatingMenusOnOutside(); document.getElementById('cameraInput').click(); };
     window.triggerGallery = () => { closeFloatingMenusOnOutside(); document.getElementById('galleryInput').click(); };
 
-    function openCourseContextMenu(courseId, x, y) {
-      state.contextCourseId = courseId;
-      const ctx = document.getElementById('courseContextMenu');
+    function openFloatingContextMenu(target, primaryLabel, secondaryLabel, x, y) {
+      state.contextTarget = target;
+      const ctx = document.getElementById('floatingContextMenu');
+      const btn1 = document.getElementById('ctxPrimaryBtn');
+      const btn2 = document.getElementById('ctxSecondaryBtn');
+      btn1.textContent = primaryLabel;
+      btn2.textContent = secondaryLabel;
       const pad = 10;
-      const maxX = Math.max(pad, window.innerWidth - 160);
+      const maxX = Math.max(pad, window.innerWidth - 165);
       const maxY = Math.max(pad, window.innerHeight - 95);
       ctx.style.left = `${Math.min(Math.max(pad, x), maxX)}px`;
       ctx.style.top = `${Math.min(Math.max(pad, y), maxY)}px`;
       ctx.classList.add('show');
     }
 
-    document.getElementById('ctxRenameCourseBtn').onclick = async () => {
-      const courseId = state.contextCourseId;
-      hideCourseContextMenu();
-      if (!courseId) return;
-      const course = state.courses.find(c => c.id === courseId);
-      if (!course) return;
-      const nextName = prompt('Rename course:', course.name);
-      if (nextName && nextName.trim()) {
-        course.name = nextName.trim();
-        await saveAll();
-        renderAll();
+    function bindLongPressAndRightClick(el, onTriggerMenu, onNormalClick) {
+      let pressTimer = null;
+      let longPressed = false;
+
+      el.addEventListener('pointerdown', ev => {
+        if (ev.button === 2) return;
+        longPressed = false;
+        const px = ev.clientX;
+        const py = ev.clientY;
+        pressTimer = setTimeout(() => {
+          longPressed = true;
+          onTriggerMenu(px, py);
+        }, 520);
+      });
+
+      ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(evtName => {
+        el.addEventListener(evtName, () => {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        });
+      });
+
+      el.addEventListener('contextmenu', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (pressTimer) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+        onTriggerMenu(ev.clientX, ev.clientY);
+      });
+
+      el.addEventListener('click', ev => {
+        if (longPressed) {
+          longPressed = false;
+          return;
+        }
+        if (onNormalClick) onNormalClick(ev);
+      });
+    }
+
+    document.getElementById('ctxPrimaryBtn').onclick = async () => {
+      const target = state.contextTarget;
+      hideFloatingContextMenu();
+      if (!target) return;
+
+      if (target.type === 'course') {
+        const course = state.courses.find(c => c.id === target.id);
+        if (!course) return;
+        const nextName = prompt('Rename course:', course.name);
+        if (nextName && nextName.trim()) {
+          course.name = nextName.trim();
+          await saveAll();
+          renderAll();
+        }
+      } else if (target.type === 'chat') {
+        const chat = state.chats.find(c => c.id === target.id);
+        if (!chat) return;
+        const nextName = prompt('Rename item:', chat.title);
+        if (nextName && nextName.trim()) {
+          chat.title = nextName.trim();
+          await saveAll();
+          renderAll();
+        }
+      } else if (target.type === 'lecture') {
+        await window.downloadLectureFile(target.id);
       }
     };
 
-    document.getElementById('ctxDeleteCourseBtn').onclick = async () => {
-      const courseId = state.contextCourseId;
-      hideCourseContextMenu();
-      if (!courseId) return;
-      if (state.courses.length <= 1) {
-        alert('At least one course must remain.');
-        return;
+    document.getElementById('ctxSecondaryBtn').onclick = async () => {
+      const target = state.contextTarget;
+      hideFloatingContextMenu();
+      if (!target) return;
+
+      if (target.type === 'course') {
+        if (state.courses.length <= 1) {
+          alert('At least one course must remain.');
+          return;
+        }
+        if (!confirm('Are you sure you want to delete this course?')) return;
+        const removedLecs = state.lectures.filter(l => l.courseId === target.id);
+        for (const l of removedLecs) {
+          await deleteBinaryFile(l.id);
+        }
+        state.courses = state.courses.filter(c => c.id !== target.id);
+        state.lectures = state.lectures.filter(l => l.courseId !== target.id);
+        state.chats = state.chats.filter(ch => ch.courseId !== target.id);
+        if (state.activeCourseId === target.id) {
+          state.activeCourseId = state.courses[0].id;
+          state.activeChatId = null;
+        }
+        await saveAll();
+        renderAll();
+      } else if (target.type === 'chat') {
+        if (!confirm('Are you sure you want to delete this item?')) return;
+        state.chats = state.chats.filter(c => c.id !== target.id);
+        if (state.activeChatId === target.id) {
+          state.activeChatId = null;
+        }
+        await saveAll();
+        renderAll();
+      } else if (target.type === 'lecture') {
+        if (!confirm('Are you sure you want to delete this file?')) return;
+        await deleteBinaryFile(target.id);
+        state.lectures = state.lectures.filter(item => item.id !== target.id);
+        await saveAll();
+        renderCourseLectures();
+        renderAll();
       }
-      const course = state.courses.find(c => c.id === courseId);
-      if (!confirm('Are you sure you want to delete this course?')) return;
-      const removedLecs = state.lectures.filter(l => l.courseId === courseId);
-      for (const l of removedLecs) {
-        await deleteBinaryFile(l.id);
-      }
-      state.courses = state.courses.filter(c => c.id !== courseId);
-      state.lectures = state.lectures.filter(l => l.courseId !== courseId);
-      state.chats = state.chats.filter(ch => ch.courseId !== courseId);
-      if (state.activeCourseId === courseId) {
-        state.activeCourseId = state.courses[0].id;
-        state.activeChatId = null;
-      }
-      await saveAll();
-      renderAll();
     };
 
     function getActiveCourse() {
@@ -1134,51 +1210,18 @@
         li.className = 'list-item' + (c.id === state.activeCourseId ? ' active' : '');
         li.innerHTML = `<span class="item-label">${escapeHtml(c.name)}</span><span class="badge">${lecs.length}</span>`;
 
-        let pressTimer = null;
-        let longPressed = false;
-
-        li.addEventListener('pointerdown', ev => {
-          if (ev.button === 2) return;
-          longPressed = false;
-          const px = ev.clientX;
-          const py = ev.clientY;
-          pressTimer = setTimeout(() => {
-            longPressed = true;
-            openCourseContextMenu(c.id, px, py);
-          }, 520);
-        });
-
-        ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(evtName => {
-          li.addEventListener(evtName, () => {
-            if (pressTimer) {
-              clearTimeout(pressTimer);
-              pressTimer = null;
-            }
-          });
-        });
-
-        li.addEventListener('contextmenu', ev => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          if (pressTimer) {
-            clearTimeout(pressTimer);
-            pressTimer = null;
+        bindLongPressAndRightClick(
+          li,
+          (px, py) => openFloatingContextMenu({ type: 'course', id: c.id }, 'Rename', 'Delete', px, py),
+          async () => {
+            hideFloatingContextMenu();
+            state.activeCourseId = c.id;
+            const courseChats = state.chats.filter(ch => ch.courseId === c.id);
+            state.activeChatId = courseChats.length ? courseChats[courseChats.length - 1].id : null;
+            await saveAll();
+            renderAll();
           }
-          openCourseContextMenu(c.id, ev.clientX, ev.clientY);
-        });
-
-        li.onclick = async () => {
-          if (longPressed) {
-            longPressed = false;
-            return;
-          }
-          hideCourseContextMenu();
-          state.activeCourseId = c.id;
-          const courseChats = state.chats.filter(ch => ch.courseId === c.id);
-          state.activeChatId = courseChats.length ? courseChats[courseChats.length - 1].id : null;
-          await saveAll();
-          renderAll();
-        };
+        );
         courseList.appendChild(li);
       }
 
@@ -1199,7 +1242,7 @@
         span.className = 'item-label';
         span.textContent = chat.title;
         span.onclick = () => {
-          hideCourseContextMenu();
+          hideFloatingContextMenu();
           if (chat.courseId) {
             state.activeCourseId = chat.courseId;
           }
@@ -1237,7 +1280,7 @@
     }
 
     window.startNewChat = () => {
-      hideCourseContextMenu();
+      hideFloatingContextMenu();
       state.activeChatId = null;
       state.quickFiles = [];
       document.getElementById('promptInput').value = '';
@@ -1246,7 +1289,7 @@
     };
 
     window.addNewCourse = async () => {
-      hideCourseContextMenu();
+      hideFloatingContextMenu();
       const name = prompt('Enter course name:');
       if (!name || !name.trim()) return;
       const newC = { id: 'c_' + Date.now(), name: name.trim() };
@@ -1258,7 +1301,7 @@
     };
 
     window.openCourseManager = () => {
-      hideCourseContextMenu();
+      hideFloatingContextMenu();
       const course = getActiveCourse();
       if (!course) return;
       document.getElementById('modalCourseTitle').textContent = `${course.name} Files`;
@@ -1277,24 +1320,15 @@
       lecs.forEach(l => {
         const div = document.createElement('div');
         div.className = 'lecture-item';
-        div.innerHTML = `
-          <span class="lecture-name">${escapeHtml(l.name)}</span>
-          <span class="lecture-actions">
-            <button type="button" class="dl-btn" onclick="downloadLectureFile('${l.id}')">Download</button>
-            <button type="button" class="del-btn" onclick="deleteLectureFileWithConfirm('${l.id}')">Delete</button>
-          </span>`;
+        div.innerHTML = `<span class="lecture-name">${escapeHtml(l.name)}</span>`;
+        bindLongPressAndRightClick(
+          div,
+          (px, py) => openFloatingContextMenu({ type: 'lecture', id: l.id }, 'Download', 'Delete', px, py),
+          null
+        );
         container.appendChild(div);
       });
     }
-
-    window.deleteLectureFileWithConfirm = async lectureId => {
-      if (!confirm('Are you sure you want to delete this file?')) return;
-      await deleteBinaryFile(lectureId);
-      state.lectures = state.lectures.filter(item => item.id !== lectureId);
-      await saveAll();
-      renderCourseLectures();
-      renderAll();
-    };
 
     window.handleCourseFilesUpload = async e => {
       const course = getActiveCourse();
@@ -1597,13 +1631,21 @@
       return fullText;
     }
 
+    function getConfiguredApiKeys() {
+      const list = Array.isArray(state.settings.apiKeys) ? state.settings.apiKeys : [];
+      const cleaned = list.map(k => String(k || '').trim()).filter(Boolean);
+      if (cleaned.length) return cleaned.slice(0, 5);
+      const single = String(state.settings.apiKey || '').trim();
+      return single ? [single] : [];
+    }
+
     async function runGeminiAnswerOnly(systemPrompt, historyMessages, images, latestText, onChunk) {
-      const apiKey = (state.settings.apiKey || '').trim();
+      const keys = getConfiguredApiKeys();
       const primaryModel = (state.settings.geminiModel || 'gemini-3.5-flash-lite').trim();
       const fallbackModel = primaryModel.includes('lite') ? 'gemini-3.5-flash' : 'gemini-3.5-flash-lite';
 
-      if (!apiKey) {
-        throw new Error('Please enter your Gemini API Key in Settings (= -> ⚙).');
+      if (!keys.length) {
+        throw new Error('Please enter at least one Gemini API Key in Settings (= -> ⚙).');
       }
 
       const contents = historyMessages.map(m => ({
@@ -1623,15 +1665,20 @@
       });
       contents.push({ role: 'user', parts: lastParts });
 
-      try {
-        return await streamGeminiModel(primaryModel, apiKey, systemPrompt, contents, onChunk);
-      } catch (err) {
-        const msg = (err.message || '').toLowerCase();
-        if (msg.includes('high demand') || msg.includes('overloaded') || msg.includes('503') || msg.includes('429')) {
-          return await streamGeminiModel(fallbackModel, apiKey, systemPrompt, contents, onChunk);
+      let lastErr = null;
+      for (const apiKey of keys) {
+        try {
+          return await streamGeminiModel(primaryModel, apiKey, systemPrompt, contents, onChunk);
+        } catch (err) {
+          lastErr = err;
+          try {
+            return await streamGeminiModel(fallbackModel, apiKey, systemPrompt, contents, onChunk);
+          } catch (fallbackErr) {
+            lastErr = fallbackErr;
+          }
         }
-        throw err;
       }
+      throw lastErr || new Error('All configured API keys failed.');
     }
 
     async function autoTitleChatIfNeeded(chat, promptText, courseName) {
@@ -1718,8 +1765,12 @@ ${contextText || 'No lecture files uploaded for this course yet.'}`;
     };
 
     window.openSettings = () => {
-      hideCourseContextMenu();
-      document.getElementById('geminiApiKey').value = state.settings.apiKey || '';
+      hideFloatingContextMenu();
+      const keys = getConfiguredApiKeys();
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById(`geminiApiKey${i}`);
+        if (el) el.value = keys[i - 1] || '';
+      }
       document.getElementById('geminiModel').value = state.settings.geminiModel || 'gemini-3.5-flash-lite';
       document.getElementById('settingsModal').classList.add('show');
     };
@@ -1732,7 +1783,13 @@ ${contextText || 'No lecture files uploaded for this course yet.'}`;
       btn.disabled = true;
       btn.textContent = 'Saving...';
       try {
-        state.settings.apiKey = document.getElementById('geminiApiKey').value.trim();
+        const keys = [];
+        for (let i = 1; i <= 5; i++) {
+          const val = (document.getElementById(`geminiApiKey${i}`)?.value || '').trim();
+          if (val) keys.push(val);
+        }
+        state.settings.apiKeys = keys.slice(0, 5);
+        state.settings.apiKey = state.settings.apiKeys[0] || '';
         state.settings.geminiModel = document.getElementById('geminiModel').value.trim() || 'gemini-3.5-flash-lite';
         await saveAll();
         closeModal('settingsModal');
