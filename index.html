@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <title>Gemini</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
@@ -25,25 +25,33 @@
       margin: 0;
       padding: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      max-width: 100vw;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
       background: radial-gradient(circle at 50% 105%, var(--accent-glow) 0%, #050814 34%, var(--bg-main) 70%);
       color: var(--text-main);
-      height: 100vh;
       display: flex;
-      overflow: hidden;
     }
 
     .sidebar {
       width: 285px;
+      height: 100dvh;
       background-color: var(--bg-sidebar);
       border-right: 1px solid var(--border-color);
       display: flex;
       flex-direction: column;
       padding: 16px;
-      transition: transform 0.25s ease;
-      z-index: 100;
+      transition: transform 0.22s ease;
+      z-index: 120;
+      flex-shrink: 0;
+      overflow: hidden;
     }
 
     .sidebar.closed {
@@ -58,7 +66,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .brand {
@@ -92,7 +100,7 @@
       font-size: 0.95rem;
       cursor: pointer;
       width: 100%;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .section-title {
@@ -104,22 +112,23 @@
       align-items: center;
     }
 
-    .course-list, .chat-list {
+    .course-list, .all-list {
       list-style: none;
       overflow-y: auto;
+      overscroll-behavior: contain;
       margin-bottom: 14px;
     }
 
     .course-list {
-      max-height: 38%;
+      max-height: 36%;
     }
 
-    .chat-list {
+    .all-list {
       flex: 1;
     }
 
     .list-item {
-      padding: 9px 12px;
+      padding: 9px 10px;
       border-radius: 12px;
       cursor: pointer;
       font-size: 0.9rem;
@@ -128,6 +137,7 @@
       align-items: center;
       gap: 6px;
       margin-bottom: 4px;
+      user-select: none;
     }
 
     .list-item:hover, .list-item.active {
@@ -138,26 +148,38 @@
       border-left: 3px solid var(--accent-blue);
     }
 
-    .chat-title-text {
+    .item-label {
       flex: 1;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .rename-btn {
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .mini-act-btn {
       background: transparent;
       border: none;
       color: var(--text-muted);
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       cursor: pointer;
-      padding: 2px 6px;
+      padding: 3px 5px;
       border-radius: 6px;
     }
 
-    .rename-btn:hover {
+    .mini-act-btn:hover {
       color: var(--text-main);
       background: rgba(255, 255, 255, 0.08);
+    }
+
+    .mini-act-btn.del:hover {
+      color: #ff8a95;
+      background: rgba(255, 100, 120, 0.14);
     }
 
     .badge {
@@ -166,6 +188,7 @@
       font-size: 0.72rem;
       padding: 2px 7px;
       border-radius: 10px;
+      flex-shrink: 0;
     }
 
     .sidebar-footer {
@@ -187,17 +210,20 @@
 
     .main {
       flex: 1;
+      width: 100%;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
-      height: 100vh;
       position: relative;
+      overflow: hidden;
     }
 
     .topbar {
-      padding: 14px 18px;
+      padding: 12px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-shrink: 0;
     }
 
     .course-pill {
@@ -215,14 +241,15 @@
     .messages {
       flex: 1;
       overflow-y: auto;
-      padding: 16px 10%;
+      overscroll-behavior: contain;
+      padding: 14px 10%;
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
 
     @media (max-width: 768px) {
-      .messages { padding: 14px; }
+      .messages { padding: 12px 14px; }
     }
 
     .empty-state {
@@ -331,17 +358,18 @@
     }
 
     .input-wrapper {
-      padding: 10px 10% 20px 10%;
+      padding: 8px 10% 16px 10%;
       position: relative;
+      flex-shrink: 0;
     }
 
     @media (max-width: 768px) {
-      .input-wrapper { padding: 8px 14px 18px 14px; }
+      .input-wrapper { padding: 8px 14px 14px 14px; }
     }
 
     .plus-menu {
       position: absolute;
-      bottom: 76px;
+      bottom: 74px;
       left: 10%;
       background: var(--bg-card);
       border: 1px solid var(--border-color);
@@ -356,7 +384,7 @@
     }
 
     @media (max-width: 768px) {
-      .plus-menu { left: 14px; bottom: 72px; }
+      .plus-menu { left: 14px; bottom: 70px; }
     }
 
     .plus-menu.show {
@@ -426,7 +454,7 @@
       background: transparent;
       border: none;
       color: var(--text-main);
-      font-size: 1rem;
+      font-size: 16px;
       resize: none;
       max-height: 140px;
       padding: 8px 4px;
@@ -471,9 +499,9 @@
       border: 1px solid var(--border-color);
       border-radius: 18px;
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       padding: 20px;
-      max-height: 85vh;
+      max-height: 85dvh;
       overflow-y: auto;
     }
 
@@ -496,6 +524,7 @@
       padding: 10px 12px;
       border-radius: 10px;
       outline: none;
+      font-size: 16px;
     }
 
     .btn-primary {
@@ -525,6 +554,36 @@
       gap: 10px;
     }
 
+    .lecture-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lecture-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .dl-btn {
+      background: #182b45;
+      color: #9ec5ff;
+      border: 1px solid #2b4c7e;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+
+    .dl-btn:hover {
+      background: var(--accent-blue);
+      color: #fff;
+      border-color: var(--accent-blue);
+    }
+
     .del-btn {
       background: #3a181c;
       color: #ff8a95;
@@ -550,15 +609,15 @@
     </button>
 
     <div class="section-title">
-      <span>All Courses</span>
+      <span>Courses</span>
       <button class="icon-btn" style="font-size: 1rem;" onclick="addNewCourse()">+</button>
     </div>
     <ul class="course-list" id="courseList"></ul>
 
     <div class="section-title">
-      <span>Recent</span>
+      <span>All</span>
     </div>
-    <ul class="chat-list" id="chatList"></ul>
+    <ul class="all-list" id="allList"></ul>
 
     <div class="sidebar-footer">
       <button class="icon-btn" onclick="openSettings()">⚙</button>
@@ -619,10 +678,10 @@
         <button class="icon-btn" onclick="closeModal('courseModal')">✕</button>
       </div>
       <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:14px;">
-        Upload PDF, Word (.docx), PowerPoint (.pptx), text, or code files for this course into Firebase.
+        Upload any file (PDF, Word, PowerPoint, text, code, or image) for this course. You can download any uploaded file back anytime.
       </p>
       <div style="margin-bottom:14px;">
-        <input type="file" id="courseFileInput" hidden multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json,.csv,.xml" onchange="handleCourseFilesUpload(event)" />
+        <input type="file" id="courseFileInput" hidden multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json,.csv,.xml,image/*" onchange="handleCourseFilesUpload(event)" />
         <button class="btn-primary" id="uploadCourseBtn" onclick="document.getElementById('courseFileInput').click()">Upload Lecture Files</button>
       </div>
       <div id="courseLecturesList"></div>
@@ -705,6 +764,78 @@
       console.warn('Firebase init warning:', e);
     }
 
+    function openFileDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('StudyAiBinaryFilesDB', 1);
+        req.onupgradeneeded = () => {
+          const idb = req.result;
+          if (!idb.objectStoreNames.contains('files')) {
+            idb.createObjectStore('files', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveBinaryFile(fileId, file) {
+      try {
+        const buffer = await file.arrayBuffer();
+        const idb = await openFileDb();
+        const tx = idb.transaction('files', 'readwrite');
+        tx.objectStore('files').put({
+          id: fileId,
+          name: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          data: buffer
+        });
+      } catch (e) {
+        console.warn('IndexedDB save warning:', e);
+      }
+    }
+
+    async function getBinaryFile(fileId) {
+      try {
+        const idb = await openFileDb();
+        return await new Promise((resolve, reject) => {
+          const tx = idb.transaction('files', 'readonly');
+          const req = tx.objectStore('files').get(fileId);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function deleteBinaryFile(fileId) {
+      try {
+        const idb = await openFileDb();
+        const tx = idb.transaction('files', 'readwrite');
+        tx.objectStore('files').delete(fileId);
+      } catch (_) {}
+    }
+
+    window.downloadLectureFile = async lectureId => {
+      const lec = state.lectures.find(item => item.id === lectureId);
+      if (!lec) return;
+      const bin = await getBinaryFile(lectureId);
+      let blob;
+      if (bin && bin.data) {
+        blob = new Blob([bin.data], { type: bin.mimeType || 'application/octet-stream' });
+      } else {
+        blob = new Blob([lec.content || ''], { type: 'text/plain;charset=utf-8' });
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = lec.name || 'lecture_file';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    };
+
     async function loadFromFirebase() {
       if (!firebaseConnected || !workspaceDocRef) return;
       try {
@@ -786,11 +917,7 @@
       const zip = await window.JSZip.loadAsync(buffer);
       const slideNames = Object.keys(zip.files)
         .filter(n => /^ppt\/slides\/slide\d+\.xml$/i.test(n))
-        .sort((a, b) => {
-          const na = parseInt(a.match(/\d+/)[0], 10);
-          const nb = parseInt(b.match(/\d+/)[0], 10);
-          return na - nb;
-        });
+        .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
 
       const slidesOutput = [];
       for (let i = 0; i < slideNames.length; i++) {
@@ -808,19 +935,16 @@
 
     async function extractAnyFileText(file) {
       const name = (file.name || '').toLowerCase();
-      if (name.endsWith('.pdf')) {
-        return await extractPdfText(file);
+      if (file.type && file.type.startsWith('image/')) {
+        return `[Image file: ${file.name}]`;
       }
-      if (name.endsWith('.docx')) {
-        return await extractDocxText(file);
-      }
-      if (name.endsWith('.pptx')) {
-        return await extractPptxText(file);
-      }
+      if (name.endsWith('.pdf')) return await extractPdfText(file);
+      if (name.endsWith('.docx')) return await extractDocxText(file);
+      if (name.endsWith('.pptx')) return await extractPptxText(file);
       if (name.endsWith('.doc') || name.endsWith('.ppt')) {
         const raw = await file.text();
         const cleaned = raw.replace(/[^\x20-\x7E\u0600-\u06FF\n\r\t]/g, ' ').replace(/\s{3,}/g, '\n').trim();
-        return cleaned.slice(0, 80000) || `[Legacy Office file: ${file.name}]`;
+        return cleaned.slice(0, 80000) || `[Office file: ${file.name}]`;
       }
       return await file.text();
     }
@@ -843,6 +967,63 @@
       return state.lectures.filter(l => l.courseId === courseId);
     }
 
+    window.renameCourse = async (e, courseId) => {
+      e.stopPropagation();
+      const course = state.courses.find(c => c.id === courseId);
+      if (!course) return;
+      const nextName = prompt('Rename course:', course.name);
+      if (nextName && nextName.trim()) {
+        course.name = nextName.trim();
+        await saveAll();
+        renderAll();
+      }
+    };
+
+    window.deleteCourse = async (e, courseId) => {
+      e.stopPropagation();
+      if (state.courses.length <= 1) {
+        alert('At least one course must remain.');
+        return;
+      }
+      const course = state.courses.find(c => c.id === courseId);
+      if (!confirm(`Delete course "${course ? course.name : ''}" and its files?`)) return;
+      const removedLecs = state.lectures.filter(l => l.courseId === courseId);
+      for (const l of removedLecs) {
+        await deleteBinaryFile(l.id);
+      }
+      state.courses = state.courses.filter(c => c.id !== courseId);
+      state.lectures = state.lectures.filter(l => l.courseId !== courseId);
+      state.chats = state.chats.filter(ch => ch.courseId !== courseId);
+      if (state.activeCourseId === courseId) {
+        state.activeCourseId = state.courses[0].id;
+        state.activeChatId = null;
+      }
+      await saveAll();
+      renderAll();
+    };
+
+    window.renameChatItem = async (e, chatId) => {
+      e.stopPropagation();
+      const chat = state.chats.find(c => c.id === chatId);
+      if (!chat) return;
+      const nextName = prompt('Rename item:', chat.title);
+      if (nextName && nextName.trim()) {
+        chat.title = nextName.trim();
+        await saveAll();
+        renderAll();
+      }
+    };
+
+    window.deleteChatItem = async (e, chatId) => {
+      e.stopPropagation();
+      state.chats = state.chats.filter(c => c.id !== chatId);
+      if (state.activeChatId === chatId) {
+        state.activeChatId = null;
+      }
+      await saveAll();
+      renderAll();
+    };
+
     function renderAll() {
       const courseList = document.getElementById('courseList');
       courseList.innerHTML = '';
@@ -851,9 +1032,17 @@
         const lecs = getLecturesByCourse(c.id);
         const li = document.createElement('li');
         li.className = 'list-item' + (c.id === state.activeCourseId ? ' active' : '');
-        li.innerHTML = `<span>${c.name}</span><span class="badge">${lecs.length}</span>`;
+        li.innerHTML = `
+          <span class="item-label">${escapeHtml(c.name)}</span>
+          <span class="badge">${lecs.length}</span>
+          <span class="item-actions">
+            <button type="button" class="mini-act-btn" title="Rename" onclick="renameCourse(event, '${c.id}')">✎</button>
+            <button type="button" class="mini-act-btn del" title="Delete" onclick="deleteCourse(event, '${c.id}')">🗑</button>
+          </span>`;
         li.onclick = async () => {
           state.activeCourseId = c.id;
+          const courseChats = state.chats.filter(ch => ch.courseId === c.id);
+          state.activeChatId = courseChats.length ? courseChats[courseChats.length - 1].id : null;
           await saveAll();
           renderAll();
         };
@@ -867,14 +1056,14 @@
         document.getElementById('activeLectureCount').textContent = `${activeLecs.length} files`;
       }
 
-      const chatList = document.getElementById('chatList');
-      chatList.innerHTML = '';
+      const allList = document.getElementById('allList');
+      allList.innerHTML = '';
       state.chats.slice().reverse().forEach(chat => {
         const li = document.createElement('li');
         li.className = 'list-item' + (chat.id === state.activeChatId ? ' active' : '');
 
         const span = document.createElement('span');
-        span.className = 'chat-title-text';
+        span.className = 'item-label';
         span.textContent = chat.title;
         span.onclick = () => {
           if (chat.courseId) {
@@ -884,23 +1073,29 @@
           renderAll();
         };
 
+        const actions = document.createElement('span');
+        actions.className = 'item-actions';
+
         const renameBtn = document.createElement('button');
-        renameBtn.className = 'rename-btn';
+        renameBtn.type = 'button';
+        renameBtn.className = 'mini-act-btn';
         renameBtn.title = 'Rename';
         renameBtn.textContent = '✎';
-        renameBtn.onclick = async e => {
-          e.stopPropagation();
-          const nextName = prompt('Rename topic:', chat.title);
-          if (nextName && nextName.trim()) {
-            chat.title = nextName.trim();
-            await saveAll();
-            renderAll();
-          }
-        };
+        renameBtn.onclick = e => renameChatItem(e, chat.id);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'mini-act-btn del';
+        delBtn.title = 'Delete';
+        delBtn.textContent = '🗑';
+        delBtn.onclick = e => deleteChatItem(e, chat.id);
+
+        actions.appendChild(renameBtn);
+        actions.appendChild(delBtn);
 
         li.appendChild(span);
-        li.appendChild(renameBtn);
-        chatList.appendChild(li);
+        li.appendChild(actions);
+        allList.appendChild(li);
       });
 
       renderMessages();
@@ -919,6 +1114,7 @@
       const newC = { id: 'c_' + Date.now(), name: name.trim() };
       state.courses.push(newC);
       state.activeCourseId = newC.id;
+      state.activeChatId = null;
       await saveAll();
       renderAll();
     };
@@ -935,29 +1131,30 @@
       const lecs = getLecturesByCourse(state.activeCourseId);
       const container = document.getElementById('courseLecturesList');
       if (lecs.length === 0) {
-        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">No lecture files uploaded for this course yet.</p>';
+        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">No files uploaded for this course yet.</p>';
         return;
       }
       container.innerHTML = '';
       lecs.forEach(l => {
         const div = document.createElement('div');
         div.className = 'lecture-item';
-        const nameSpan = document.createElement('span');
-        nameSpan.textContent = l.name;
-        const delBtn = document.createElement('button');
-        delBtn.className = 'del-btn';
-        delBtn.textContent = 'Delete';
-        delBtn.onclick = async () => {
-          state.lectures = state.lectures.filter(item => item.id !== l.id);
-          await saveAll();
-          renderCourseLectures();
-          renderAll();
-        };
-        div.appendChild(nameSpan);
-        div.appendChild(delBtn);
+        div.innerHTML = `
+          <span class="lecture-name">${escapeHtml(l.name)}</span>
+          <span class="lecture-actions">
+            <button type="button" class="dl-btn" onclick="downloadLectureFile('${l.id}')">Download</button>
+            <button type="button" class="del-btn" onclick="deleteLectureFile('${l.id}')">Delete</button>
+          </span>`;
         container.appendChild(div);
       });
     }
+
+    window.deleteLectureFile = async lectureId => {
+      await deleteBinaryFile(lectureId);
+      state.lectures = state.lectures.filter(item => item.id !== lectureId);
+      await saveAll();
+      renderCourseLectures();
+      renderAll();
+    };
 
     window.handleCourseFilesUpload = async e => {
       const course = getActiveCourse();
@@ -969,9 +1166,11 @@
 
       try {
         for (const file of Array.from(e.target.files)) {
+          const lecId = `lec_${course.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          await saveBinaryFile(lecId, file);
           const text = await extractAnyFileText(file);
           state.lectures.push({
-            id: `lec_${course.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            id: lecId,
             courseId: course.id,
             name: file.name,
             content: String(text || '').slice(0, 90000)
@@ -1052,7 +1251,7 @@
       state.quickFiles.forEach((f, idx) => {
         const chip = document.createElement('div');
         chip.className = 'file-chip';
-        chip.innerHTML = `<span>${f.isImage ? '🖼' : '📄'} ${f.name}</span><span style="cursor:pointer;" onclick="removeQuickFile(${idx})">✕</span>`;
+        chip.innerHTML = `<span>${f.isImage ? '🖼' : '📄'} ${escapeHtml(f.name)}</span><span style="cursor:pointer;" onclick="removeQuickFile(${idx})">✕</span>`;
         box.appendChild(chip);
       });
     }
@@ -1083,9 +1282,36 @@
 
     function formatAiContent(rawContent) {
       const text = String(rawContent || '');
+      const fenceRegex = /```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g;
+      const codeBlocks = [];
+      let match;
+      while ((match = fenceRegex.exec(text)) !== null) {
+        codeBlocks.push({
+          lang: (match[1] || 'code').trim() || 'code',
+          body: (match[2] || '').trim()
+        });
+      }
+
+      if (codeBlocks.length > 1) {
+        const proseOnly = text.replace(fenceRegex, '').trim();
+        const combinedBody = codeBlocks.map(b => b.body).join('\n\n');
+        let html = '';
+        if (proseOnly) {
+          html += `<span>${escapeHtml(proseOnly)}</span>`;
+        }
+        html += `
+          <div class="code-box">
+            <div class="code-header">
+              <span>${escapeHtml(codeBlocks[0].lang)}</span>
+              <button type="button" class="copy-code-btn" onclick="copyCodeBlock(this)">Copy</button>
+            </div>
+            <pre><code>${escapeHtml(combinedBody)}</code></pre>
+          </div>`;
+        return html;
+      }
+
       const parts = text.split(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g);
       let html = '';
-
       for (let i = 0; i < parts.length; i += 3) {
         const prose = parts[i] || '';
         if (prose) {
@@ -1317,7 +1543,13 @@
 
       const systemPrompt = `You are a strict lecture-aligned exam and question solver for "${courseName}".
 Carefully search and match the exact methods, formulas, notation, and code style in the uploaded course lecture files below.
-- If the answer is practical code (MATLAB, Java, C++, Python, etc.), put the code inside a fenced code block (\`\`\`language ... \`\`\`).
+- If the answer contains practical code or multiple questions (like Question 1, Question 2, Question 3), put ALL code/answers inside ONE single fenced code block (\`\`\` ... \`\`\`) formatted cleanly as:
+Question 1
+---
+Question 2
+---
+Question 3
+- Do NOT split multiple questions into separate code blocks.
 - Output ONLY the direct answer or required code/steps matching the lecture style.
 - Do NOT add conversational filler, intros, outros, or unrequested explanations.
 
