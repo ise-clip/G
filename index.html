@@ -1048,12 +1048,62 @@
       sendBtn.classList.toggle('ready', hasInput && !state.isGenerating);
     };
 
+    function sanitizeChatsForRemote(chatsMapOrList) {
+      if (Array.isArray(chatsMapOrList)) {
+        return chatsMapOrList.map(ch => ({
+          ...ch,
+          messages: (ch.messages || []).map(m => ({
+            ...m,
+            images: Array.isArray(m.images) ? m.images.map(img => ({ name: img.name || 'image.jpg' })) : []
+          }))
+        }));
+      }
+      const out = {};
+      Object.keys(chatsMapOrList || {}).forEach(k => {
+        out[k] = sanitizeChatsForRemote(chatsMapOrList[k]);
+      });
+      return out;
+    }
+
+    function mergeRemoteChatsWithLocal(localChats, remoteChats) {
+      if (Array.isArray(localChats) && Array.isArray(remoteChats)) {
+        const map = new Map();
+        remoteChats.forEach(c => map.set(c.id, { ...c }));
+        localChats.forEach(c => {
+          const existing = map.get(c.id);
+          if (!existing) {
+            map.set(c.id, { ...c });
+          } else {
+            const mergedMsgs = (existing.messages || []).map((m, idx) => {
+              const remM = (c.messages || [])[idx];
+              const localImgs = Array.isArray(m.images) ? m.images.filter(i => i.dataUrl) : [];
+              const remImgs = remM && Array.isArray(remM.images) ? remM.images.filter(i => i.dataUrl) : [];
+              return {
+                ...(remM || m),
+                images: localImgs.length ? localImgs : remImgs
+              };
+            });
+            map.set(c.id, { ...existing, ...c, messages: mergedMsgs });
+          }
+        });
+        return Array.from(map.values());
+      }
+      const out = { ...(remoteChats || {}) };
+      Object.keys(localChats || {}).forEach(k => {
+        out[k] = mergeRemoteChatsWithLocal(localChats[k], out[k] || []);
+      });
+      return out;
+    }
+
     function applyRemoteData(remote) {
       if (!remote) return;
       if (Array.isArray(remote.courses) && remote.courses.length) state.courses = remote.courses;
-      if (remote.activeCourseId) state.activeCourseId = remote.activeCourseId;
-      if (remote.courseChats && typeof remote.courseChats === 'object') state.courseChats = remote.courseChats;
-      if (Array.isArray(remote.allChats)) state.allChats = remote.allChats;
+      if (remote.courseChats && typeof remote.courseChats === 'object') {
+        state.courseChats = mergeRemoteChatsWithLocal(state.courseChats, remote.courseChats);
+      }
+      if (Array.isArray(remote.allChats)) {
+        state.allChats = mergeRemoteChatsWithLocal(state.allChats, remote.allChats);
+      }
       if (Array.isArray(remote.lectures)) state.lectures = remote.lectures;
       if (remote.settings) {
         const remoteKeys = Array.isArray(remote.settings.apiKeys) && remote.settings.apiKeys.length
@@ -1067,7 +1117,6 @@
       }
       try {
         localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
-        localStorage.setItem('fb_ai_active_course', state.activeCourseId);
         localStorage.setItem('fb_ai_course_chats', JSON.stringify(state.courseChats));
         localStorage.setItem('fb_ai_all_chats', JSON.stringify(state.allChats));
         localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
@@ -1120,9 +1169,8 @@
           document.getElementById('syncStatus').textContent = 'Saving...';
           await setDoc(workspaceDocRef, {
             courses: state.courses,
-            activeCourseId: state.activeCourseId,
-            courseChats: state.courseChats,
-            allChats: state.allChats,
+            courseChats: sanitizeChatsForRemote(state.courseChats),
+            allChats: sanitizeChatsForRemote(state.allChats),
             lectures: state.lectures,
             settings: state.settings,
             updatedAt: nowTs
@@ -1543,7 +1591,7 @@
       syncSendButtonState();
     };
 
-    function compressImageToBase64(file, maxDim = 1280, quality = 0.85) {
+    function compressImageToBase64(file, maxDim = 1024, quality = 0.8) {
       return new Promise(resolve => {
         const reader = new FileReader();
         reader.onload = ev => {
