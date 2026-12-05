@@ -1418,8 +1418,16 @@
         allList.appendChild(li);
       });
 
-      if (fromRemote && state.chatMode === 'all' && state.allChats.length > 0 && !state.allChats.some(c => c.id === state.activeChatId)) {
-        state.activeChatId = state.allChats[state.allChats.length - 1].id;
+      if (fromRemote) {
+        if (state.chatMode === 'all' && state.allChats.length > 0 && !state.allChats.some(c => c.id === state.activeChatId)) {
+          state.activeChatId = state.allChats[state.allChats.length - 1].id;
+        }
+        if (state.chatMode === 'course') {
+          const cChats = state.courseChats[state.activeCourseId] || [];
+          if (cChats.length > 0 && !cChats.some(c => c.id === state.activeChatId)) {
+            state.activeChatId = cChats[cChats.length - 1].id;
+          }
+        }
       }
 
       renderMessages();
@@ -1879,10 +1887,11 @@
       let fullText = '';
       let contents = [...baseContents];
 
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < 4; attempt++) {
         const pass = await streamSinglePass(modelName, apiKey, systemPrompt, contents, fullText, onChunk);
         fullText = pass.text;
-        const needsContinue = pass.finishReason === 'MAX_TOKENS' || (fullText.trim().length > 0 && pass.finishReason && pass.finishReason !== 'STOP');
+        const hasOpenCode = (fullText.match(/```/g) || []).length % 2 !== 0;
+        const needsContinue = pass.finishReason === 'MAX_TOKENS' || hasOpenCode || (fullText.trim().length > 0 && pass.finishReason && pass.finishReason !== 'STOP');
         if (!needsContinue) break;
         contents = [
           ...baseContents,
@@ -2023,6 +2032,7 @@
       chat.messages.push(aiMsg);
       state.isGenerating = true;
       renderAll();
+      await saveAll();
 
       const lectures = isCourseMode ? getLecturesByCourse(state.activeCourseId) : [];
       const contextText = buildCourseLectureContext(lectures, currentQuickFiles, rawText);
@@ -2035,6 +2045,7 @@
             userMsg.questionText = qText;
             userMsg.content = rawText ? `${rawText}\n${qText}` : qText;
             renderMessages();
+            await saveAll();
           }
         } catch (_) {
           userMsg.questionText = rawText || 'Question from image';
