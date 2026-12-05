@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
-  <title>Gemini Realtime Workspace</title>
+  <title>Gemini</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -31,8 +31,8 @@
     }
 
     *::-webkit-scrollbar {
-      width: 4px;
-      height: 4px;
+      width: 3px;
+      height: 3px;
     }
 
     *::-webkit-scrollbar-track {
@@ -40,7 +40,7 @@
     }
 
     *::-webkit-scrollbar-thumb {
-      background: rgba(154, 160, 166, 0.3);
+      background: rgba(154, 160, 166, 0.2);
       border-radius: 999px;
     }
 
@@ -57,14 +57,14 @@
     }
 
     .sidebar {
-      width: 290px;
+      width: 285px;
       height: 100dvh;
       background-color: var(--bg-sidebar);
       border-right: 1px solid var(--border-color);
       display: flex;
       flex-direction: column;
       padding: 16px;
-      transition: transform 0.2s ease;
+      transition: transform 0.22s ease;
       z-index: 120;
       flex-shrink: 0;
       overflow: hidden;
@@ -87,11 +87,8 @@
     }
 
     .brand {
-      font-size: 1.2rem;
-      font-weight: 700;
-      background: linear-gradient(90deg, #90caf9, #29b6f6);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-size: 1.15rem;
+      font-weight: 600;
     }
 
     .icon-btn {
@@ -102,9 +99,6 @@
       cursor: pointer;
       padding: 6px 9px;
       border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
     .icon-btn:hover {
@@ -114,22 +108,17 @@
     .new-chat-btn {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       background-color: var(--bg-input);
       color: var(--text-main);
-      border: 1px solid var(--border-color);
+      border: none;
       padding: 12px 16px;
-      border-radius: 28px;
+      border-radius: 24px;
       font-size: 0.95rem;
-      font-weight: 500;
       cursor: pointer;
       width: 100%;
       margin-bottom: 16px;
       flex-shrink: 0;
-    }
-
-    .new-chat-btn:hover {
-      border-color: var(--accent-blue);
     }
 
     .sidebar-body {
@@ -137,48 +126,46 @@
       overflow-y: auto;
       overflow-x: hidden;
       overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(154, 160, 166, 0.2) transparent;
       padding-right: 2px;
     }
 
     .section-title {
-      font-size: 0.8rem;
-      font-weight: 600;
+      font-size: 0.82rem;
       color: var(--text-muted);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
     }
 
     .course-list, .all-list {
       list-style: none;
-      margin-bottom: 16px;
+      overflow: visible;
+      margin-bottom: 14px;
     }
 
     .list-item {
-      padding: 10px 12px;
+      padding: 9px 10px;
       border-radius: 12px;
       cursor: pointer;
       font-size: 0.9rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 4px;
       user-select: none;
-      transition: background 0.15s ease;
+      -webkit-user-select: none;
     }
 
     .list-item:hover, .list-item.active {
-      background-color: #1a1c23;
+      background-color: #1d1f24;
     }
 
     .list-item.active {
-      font-weight: 500;
-      color: #90caf9;
-      box-shadow: inset 0 0 0 1px #29b6f633;
+      border-left: 3px solid var(--accent-blue);
     }
 
     .item-label {
@@ -189,11 +176,11 @@
     }
 
     .badge {
-      background: #23262e;
+      background: #282a2e;
       color: var(--text-muted);
-      font-size: 0.75rem;
-      padding: 3px 8px;
-      border-radius: 12px;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 10px;
       flex-shrink: 0;
     }
 
@@ -201,13 +188,13 @@
       position: fixed;
       background: var(--bg-card);
       border: 1px solid var(--border-color);
-      border-radius: 16px;
+      border-radius: 12px;
       padding: 6px;
       display: none;
       flex-direction: column;
-      gap: 4px;
-      min-width: 160px;
-      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.9);
+      gap: 3px;
+      min-width: 150px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
       z-index: 260;
     }
 
@@ -219,14 +206,11 @@
       background: transparent;
       border: none;
       color: var(--text-main);
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 0.9rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
       text-align: left;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 10px;
     }
 
     .floating-context-btn:hover {
@@ -234,16 +218,16 @@
     }
 
     .floating-context-btn.danger {
-      color: #f28b82;
+      color: #ff8a95;
     }
 
     .sidebar-footer {
       border-top: 1px solid var(--border-color);
-      padding-top: 12px;
+      padding-top: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
 
@@ -266,147 +250,115 @@
     }
 
     .topbar {
-      padding: 12px 20px;
+      padding: 12px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-shrink: 0;
-      background: rgba(12, 13, 16, 0.5);
-      backdrop-filter: blur(10px);
-      z-index: 100;
     }
 
     .course-pill {
-      background: #1a1c23;
+      background: rgba(30, 31, 34, 0.88);
       border: 1px solid var(--border-color);
-      padding: 8px 16px;
-      border-radius: 24px;
-      font-size: 0.9rem;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       cursor: pointer;
-      transition: border 0.15s ease;
-    }
-
-    .course-pill:hover {
-      border-color: var(--bright-blue);
     }
 
     .messages {
       flex: 1;
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding: 20px 15%;
+      padding: 14px 10%;
       display: flex;
       flex-direction: column;
-      gap: 24px;
-    }
-
-    @media (max-width: 1024px) {
-      .messages { padding: 20px 8%; }
+      gap: 16px;
     }
 
     @media (max-width: 768px) {
-      .messages { padding: 16px 14px; }
+      .messages { padding: 12px 14px; }
     }
 
     .empty-state {
       margin: auto;
       text-align: center;
       color: var(--text-muted);
-      max-width: 450px;
-      padding: 20px;
+      max-width: 430px;
     }
 
     .empty-state h2 {
       color: var(--text-main);
-      font-weight: 600;
-      margin-bottom: 12px;
-      font-size: 1.4rem;
-    }
-
-    .empty-state p {
-      line-height: 1.5;
+      font-weight: 500;
+      margin-bottom: 8px;
+      font-size: 1.2rem;
     }
 
     .msg {
-      max-width: 90%;
+      max-width: 85%;
       line-height: 1.6;
       font-size: 0.95rem;
       white-space: pre-wrap;
       word-wrap: break-word;
-      width: fit-content;
     }
 
     .msg.user {
       align-self: flex-end;
-      background-color: #2b82f6;
-      color: #ffffff;
-      padding: 14px 20px;
+      background-color: #1f2430;
+      border: 1px solid rgba(43, 130, 246, 0.25);
+      padding: 11px 16px;
       border-radius: 20px 20px 4px 20px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 4px 12px rgba(43, 130, 246, 0.2);
-    }
-
-    .msg.user * {
-      color: inherit !important;
+      gap: 8px;
     }
 
     .msg-images-grid {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 6px;
+      gap: 8px;
     }
 
     .msg-image-thumb {
-      max-width: 240px;
-      max-height: 240px;
-      border-radius: 12px;
+      max-width: 210px;
+      max-height: 210px;
+      border-radius: 14px;
       object-fit: cover;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       cursor: pointer;
       display: block;
-      transition: transform 0.15s ease;
-    }
-
-    .msg-image-thumb:hover {
-      transform: scale(1.02);
     }
 
     .msg-copy-row {
       display: flex;
       justify-content: flex-end;
-      margin-top: 4px;
     }
 
     .msg.ai {
       align-self: flex-start;
       width: 100%;
-      padding: 0 4px;
+      padding: 6px 4px;
     }
 
     .loading-box {
       display: inline-flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 18px;
-      background: #1a1c23;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(30, 31, 34, 0.9);
       border: 1px solid var(--border-color);
-      border-radius: 20px;
+      border-radius: 14px;
       color: var(--text-main);
-      font-size: 0.95rem;
-      font-weight: 500;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      font-size: 0.9rem;
     }
 
     .spinner {
-      width: 18px;
-      height: 18px;
-      border: 3px solid rgba(43, 130, 246, 0.2);
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
       border-top-color: var(--bright-blue);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
@@ -417,90 +369,78 @@
     }
 
     .code-box {
-      background: #0c0d10;
+      background: #101216;
       border: 1px solid var(--border-color);
-      border-radius: 16px;
-      margin: 14px 0;
+      border-radius: 12px;
+      margin: 10px 0;
       overflow: hidden;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     }
 
     .code-header {
-      background: #16181f;
+      background: #181a20;
       border-bottom: 1px solid var(--border-color);
-      padding: 10px 16px;
+      padding: 7px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.85rem;
-      color: #90caf9;
-      font-weight: 600;
+      font-size: 0.8rem;
+      color: var(--text-muted);
     }
 
     .copy-code-btn {
-      background: #23262e;
+      background: #252830;
       color: var(--text-main);
-      border: 1px solid #323643;
-      padding: 6px 14px;
-      border-radius: 8px;
-      font-size: 0.8rem;
+      border: 1px solid #353945;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 0.78rem;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
 
     .copy-code-btn:hover {
       background: var(--bright-blue);
-      color: #fff;
       border-color: var(--bright-blue);
+      color: #fff;
     }
 
     .code-box pre {
-      padding: 16px;
+      padding: 12px;
       overflow-x: auto;
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 0.9rem;
-      line-height: 1.6;
+      font-family: Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.5;
       margin: 0;
       color: #e6e7e9;
     }
 
     .input-wrapper {
-      padding: 12px 15% 20px 15%;
+      padding: 8px 10% 16px 10%;
       position: relative;
       flex-shrink: 0;
-      background: linear-gradient(0deg, #050814 80%, transparent 100%);
-    }
-
-    @media (max-width: 1024px) {
-      .input-wrapper { padding: 12px 8% 20px 8%; }
     }
 
     @media (max-width: 768px) {
-      .input-wrapper { padding: 12px 14px 16px 14px; }
+      .input-wrapper { padding: 8px 14px 14px 14px; }
     }
 
     .plus-menu {
       position: absolute;
-      bottom: 84px;
-      left: 15%;
+      bottom: 74px;
+      left: 10%;
       background: var(--bg-card);
       border: 1px solid var(--border-color);
-      border-radius: 20px;
-      padding: 8px;
+      border-radius: 16px;
+      padding: 6px;
       display: none;
       flex-direction: column;
-      gap: 6px;
-      min-width: 200px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+      gap: 4px;
+      min-width: 185px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
       z-index: 150;
     }
 
-    @media (max-width: 1024px) {
-      .plus-menu { left: 8%; }
-    }
-
     @media (max-width: 768px) {
-      .plus-menu { left: 14px; bottom: 78px; }
+      .plus-menu { left: 14px; bottom: 70px; }
     }
 
     .plus-menu.show {
@@ -511,15 +451,14 @@
       background: transparent;
       border: none;
       color: var(--text-main);
-      padding: 12px 16px;
-      border-radius: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
       text-align: left;
-      font-size: 0.95rem;
+      font-size: 0.88rem;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 12px;
-      transition: background 0.15s ease;
+      gap: 8px;
     }
 
     .plus-menu-item:hover {
@@ -529,63 +468,48 @@
     .attached-preview {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 8px;
+      margin-bottom: 8px;
     }
 
     .preview-card {
-      background: #16181f;
-      border: 1px solid #29b6f655;
-      color: #90caf9;
-      padding: 6px 12px;
-      border-radius: 16px;
-      font-size: 0.85rem;
+      background: #1a2332;
+      border: 1px solid #2e405e;
+      color: #a8c7fa;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.8rem;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .preview-img {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
       object-fit: cover;
     }
 
     .input-box {
       background-color: var(--bg-input);
-      border: 1px solid var(--border-color);
-      border-radius: 36px;
-      padding: 8px 16px;
+      border-radius: 28px;
+      padding: 8px 12px;
       display: flex;
       align-items: flex-end;
-      gap: 12px;
-      transition: border 0.15s ease;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-    }
-
-    .input-box:focus-within {
-      border-color: var(--bright-blue);
+      gap: 8px;
     }
 
     .plus-btn {
-      width: 44px;
-      height: 44px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       border: none;
-      background: #252830;
+      background: transparent;
       color: var(--text-main);
-      font-size: 1.8rem;
+      font-size: 1.5rem;
       cursor: pointer;
       flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s ease;
-    }
-
-    .plus-btn:hover {
-      background: #323643;
     }
 
     textarea {
@@ -596,49 +520,44 @@
       font-size: 16px;
       resize: none;
       max-height: 140px;
-      padding: 12px 4px;
+      padding: 8px 4px;
       outline: none;
-      line-height: 1.5;
+      line-height: 1.4;
     }
 
     .send-btn {
-      width: 44px;
-      height: 44px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       border: none;
       background-color: var(--silver-btn);
       color: #0b0d10;
-      font-size: 1.2rem;
+      font-size: 1.1rem;
       font-weight: 700;
       cursor: pointer;
       flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
+      transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
     }
 
     .send-btn.ready {
       background-color: var(--bright-blue);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(43, 130, 246, 0.4);
     }
 
     .send-btn:disabled {
-      opacity: 0.4;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(5px);
+      background: rgba(0, 0, 0, 0.75);
       display: none;
       align-items: center;
       justify-content: center;
       z-index: 200;
-      padding: 20px;
+      padding: 16px;
     }
 
     .modal-backdrop.show {
@@ -648,19 +567,18 @@
     .modal {
       background: var(--bg-card);
       border: 1px solid var(--border-color);
-      border-radius: 24px;
+      border-radius: 18px;
       width: 100%;
-      max-width: 560px;
-      padding: 28px;
-      max-height: 90dvh;
+      max-width: 540px;
+      padding: 20px;
+      max-height: 85dvh;
       overflow-y: auto;
-      box-shadow: 0 25px 50px rgba(0,0,0,0.9);
     }
 
     .pin-modal {
-      max-width: 320px;
+      max-width: 300px;
       text-align: center;
-      padding: 24px;
+      padding: 18px;
     }
 
     .pin-input {
@@ -668,13 +586,12 @@
       background: var(--bg-input);
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 14px;
-      border-radius: 16px;
+      padding: 11px 14px;
+      border-radius: 12px;
       outline: none;
-      font-size: 26px;
-      letter-spacing: 12px;
+      font-size: 22px;
+      letter-spacing: 10px;
       text-align: center;
-      margin-top: 16px;
     }
 
     .pin-input:focus {
@@ -682,40 +599,38 @@
     }
 
     .image-viewer-modal {
-      max-width: 95vw;
-      max-height: 95dvh;
+      max-width: 92vw;
+      max-height: 90dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
-      padding: 20px;
+      gap: 12px;
     }
 
     .image-viewer-img {
       max-width: 100%;
-      max-height: 75dvh;
-      border-radius: 16px;
+      max-height: 70dvh;
+      border-radius: 12px;
       object-fit: contain;
       background: #000;
     }
 
     .form-group {
-      margin-bottom: 20px;
+      margin-bottom: 12px;
     }
 
     .form-group label {
       display: block;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       color: var(--text-muted);
-      margin-bottom: 8px;
-      font-weight: 500;
+      margin-bottom: 6px;
     }
 
     .api-key-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 6px;
+      margin-bottom: 6px;
     }
 
     .api-key-row input {
@@ -723,25 +638,28 @@
       background: var(--bg-input);
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 12px 14px;
-      border-radius: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
       outline: none;
-      font-size: 15px;
+      font-size: 16px;
+      margin-bottom: 0;
     }
 
     .mini-action-btn {
-      background: #252830;
+      background: #23262e;
       color: var(--text-main);
-      border: 1px solid #323643;
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 0.85rem;
+      border: 1px solid #343844;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
       cursor: pointer;
       flex-shrink: 0;
     }
 
     .mini-action-btn:hover {
-      background: #323643;
+      background: var(--bright-blue);
+      border-color: var(--bright-blue);
+      color: #fff;
     }
 
     .form-group input.model-input {
@@ -749,10 +667,11 @@
       background: var(--bg-input);
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 14px;
-      border-radius: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
       outline: none;
-      font-size: 15px;
+      font-size: 16px;
+      margin-bottom: 6px;
     }
 
     .btn-primary {
@@ -760,11 +679,10 @@
       color: #ffffff;
       font-weight: 600;
       border: none;
-      padding: 14px 28px;
-      border-radius: 12px;
+      padding: 9px 16px;
+      border-radius: 10px;
       cursor: pointer;
-      font-size: 1rem;
-      width: 100%;
+      font-size: 0.9rem;
     }
 
     .btn-primary:disabled {
@@ -773,20 +691,22 @@
     }
 
     .lecture-item {
-      background: #16181f;
-      padding: 12px 16px;
-      border-radius: 12px;
+      background: var(--bg-input);
+      padding: 10px 12px;
+      border-radius: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
-      font-size: 0.9rem;
-      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+      gap: 10px;
       user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
     }
 
     .lecture-item:hover {
-      background: #1f222b;
+      background: #25272c;
     }
 
     .lecture-name {
@@ -795,47 +715,37 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-
-    .question-box {
-      background: #111318;
-      border-left: 4px solid var(--bright-blue);
-      padding: 12px 16px;
-      border-radius: 0 12px 12px 0;
-      margin-bottom: 10px;
-      font-style: italic;
-      color: #bbdefb;
-    }
   </style>
 </head>
-<body onclick="closeCloseContextMenus(event)">
+<body onclick="closeFloatingMenusOnOutside(event)">
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
-      <span class="brand">GeminiWORKSPACE</span>
+      <span class="brand">Gemini</span>
       <button class="icon-btn" onclick="toggleSidebar()">✕</button>
     </div>
 
     <button class="new-chat-btn" onclick="startNewChat()">
       <span>✎</span>
-      <span>New Workspace</span>
+      <span>New chat</span>
     </button>
 
     <div class="sidebar-body">
       <div class="section-title">
         <span>Courses</span>
-        <button class="icon-btn" style="font-size: 1.2rem;" onclick="addNewCourse()">+</button>
+        <button class="icon-btn" style="font-size: 1rem;" onclick="addNewCourse()">+</button>
       </div>
       <ul class="course-list" id="courseList"></ul>
 
       <div class="section-title">
-        <span>History</span>
+        <span>All</span>
       </div>
       <ul class="all-list" id="allList"></ul>
     </div>
 
     <div class="sidebar-footer">
       <button class="icon-btn" onclick="openSettings()">⚙</button>
-      <span class="status-text" id="syncStatus">Syncing...</span>
+      <span class="status-text" id="syncStatus">Firebase Ready</span>
     </div>
   </aside>
 
@@ -846,9 +756,9 @@
 
   <main class="main">
     <header class="topbar">
-      <button class="icon-btn" onclick="toggleSidebar()">≡</button>
+      <button class="icon-btn" onclick="toggleSidebar()">=</button>
       <div class="course-pill" onclick="openCourseManager()">
-        <span id="activeCourseName">Loading...</span>
+        <span id="activeCourseName">Image Processing</span>
         <span class="badge" id="activeLectureCount">0 files</span>
         <span>📂</span>
       </div>
@@ -856,8 +766,8 @@
 
     <div class="messages" id="messages">
       <div class="empty-state">
-        <h2>Workspace Initialized</h2>
-        <p>Real-time synchronization active. Upload study materials per course and begin questioning.</p>
+        <h2>How can I help?</h2>
+        <p>Upload PDF, Word, PowerPoint, code, or text lecture files inside each course and ask questions.</p>
       </div>
     </div>
 
@@ -884,8 +794,8 @@
       <div class="attached-preview" id="attachedPreview"></div>
       <div class="input-box">
         <button class="plus-btn" id="plusBtn" onclick="togglePlusMenu(event)">+</button>
-        <textarea id="promptInput" rows="1" placeholder="Send prompt to all devices..." oninput="syncSendButtonState()" onkeydown="handleKey(event)"></textarea>
-        <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>→</button>
+        <textarea id="promptInput" rows="1" placeholder="Ask anything..." oninput="syncSendButtonState()" onkeydown="handleKey(event)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>↑</button>
       </div>
     </div>
   </main>
@@ -893,7 +803,7 @@
   <div class="modal-backdrop" id="pinModal">
     <div class="modal pin-modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <span style="font-size:1.1rem; font-weight:600;">System PIN</span>
+        <span style="font-size:0.95rem; font-weight:600;">Enter PIN</span>
         <button class="icon-btn" onclick="closeModal('pinModal')">✕</button>
       </div>
       <input type="password" id="pinCodeInput" class="pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••" oninput="handlePinInput(this)" />
@@ -903,26 +813,26 @@
   <div class="modal-backdrop" id="imageViewerModal" onclick="closeModal('imageViewerModal')">
     <div class="modal image-viewer-modal" onclick="event.stopPropagation()">
       <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
-        <span id="viewerImageName" style="font-size:1rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Image</span>
+        <span id="viewerImageName" style="font-size:0.9rem; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Image</span>
         <button class="icon-btn" onclick="closeModal('imageViewerModal')">✕</button>
       </div>
       <img id="viewerImageEl" class="image-viewer-img" src="" alt="" />
-      <button type="button" class="btn-primary" id="viewerDownloadBtn">Download Attachment</button>
+      <button type="button" class="btn-primary" id="viewerDownloadBtn">Download</button>
     </div>
   </div>
 
   <div class="modal-backdrop" id="courseModal">
     <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h3 id="modalCourseTitle" style="margin:0;">Course Files</h3>
         <button class="icon-btn" onclick="closeModal('courseModal')">✕</button>
       </div>
-      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">
-        Attached materials explicitly train the model for this course context across synced devices.
+      <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:14px;">
+        Upload any file (PDF, Word, PowerPoint, text, code, or image) for this course. Long-press or right-click any file to Download or Delete.
       </p>
-      <div style="margin-bottom:20px;">
+      <div style="margin-bottom:14px;">
         <input type="file" id="courseFileInput" hidden multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json,.csv,.xml,image/*" onchange="handleCourseFilesUpload(event)" />
-        <button type="button" class="btn-primary" id="uploadCourseBtn" onclick="document.getElementById('courseFileInput').click()">Inject Course Material</button>
+        <button type="button" class="btn-primary" id="uploadCourseBtn" onclick="document.getElementById('courseFileInput').click()">Upload Lecture</button>
       </div>
       <div id="courseLecturesList"></div>
     </div>
@@ -930,28 +840,45 @@
 
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h3 style="margin:0;">Settings</h3>
         <button class="icon-btn" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="form-group">
-        <label>Primary Gemini API Keys (Fallback Chain)</label>
+        <label>Gemini API Keys (up to 5 keys - auto fallback)</label>
         <div class="api-key-row">
-          <input type="password" id="geminiApiKey1" placeholder="API Key 1..." />
+          <input type="password" id="geminiApiKey1" placeholder="API Key 1 (AIza...)" />
           <button type="button" class="mini-action-btn" onclick="cutApiKey(1, this)">Cut</button>
           <button type="button" class="mini-action-btn" onclick="copyApiKey(1, this)">Copy</button>
         </div>
         <div class="api-key-row">
-          <input type="password" id="geminiApiKey2" placeholder="API Key 2..." />
+          <input type="password" id="geminiApiKey2" placeholder="API Key 2 (optional)" />
           <button type="button" class="mini-action-btn" onclick="cutApiKey(2, this)">Cut</button>
           <button type="button" class="mini-action-btn" onclick="copyApiKey(2, this)">Copy</button>
         </div>
+        <div class="api-key-row">
+          <input type="password" id="geminiApiKey3" placeholder="API Key 3 (optional)" />
+          <button type="button" class="mini-action-btn" onclick="cutApiKey(3, this)">Cut</button>
+          <button type="button" class="mini-action-btn" onclick="copyApiKey(3, this)">Copy</button>
+        </div>
+        <div class="api-key-row">
+          <input type="password" id="geminiApiKey4" placeholder="API Key 4 (optional)" />
+          <button type="button" class="mini-action-btn" onclick="cutApiKey(4, this)">Cut</button>
+          <button type="button" class="mini-action-btn" onclick="copyApiKey(4, this)">Copy</button>
+        </div>
+        <div class="api-key-row">
+          <input type="password" id="geminiApiKey5" placeholder="API Key 5 (optional)" />
+          <button type="button" class="mini-action-btn" onclick="cutApiKey(5, this)">Cut</button>
+          <button type="button" class="mini-action-btn" onclick="copyApiKey(5, this)">Copy</button>
+        </div>
       </div>
       <div class="form-group">
-        <label>LLM Engine</label>
+        <label>Gemini Model</label>
         <input type="text" class="model-input" id="geminiModel" value="gemini-2.5-flash" />
       </div>
-      <button type="button" class="btn-primary" id="saveSettingsBtn" onclick="saveSettings()">Apply & Sync Settings</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
+        <button type="button" class="btn-primary" id="saveSettingsBtn" onclick="saveSettings()">Save</button>
+      </div>
     </div>
   </div>
 
@@ -1009,7 +936,6 @@
     let db = null;
     let workspaceDocRef = null;
     let firebaseConnected = false;
-    let syncUpdateDebounce = null;
 
     try {
       if (FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('YOUR_')) {
@@ -1131,7 +1057,7 @@
             images: Array.isArray(m.images)
               ? m.images.map(img => ({
                   name: img.name || 'image.jpg',
-                  dataUrl: img.dataUrl && img.dataUrl.length < 150000 ? img.dataUrl : ''
+                  dataUrl: img.dataUrl && img.dataUrl.length < 160000 ? img.dataUrl : ''
                 }))
               : []
           }))
@@ -1270,12 +1196,11 @@
         }
         applyRemoteData(remote);
         renderAll(true);
-        document.getElementById('syncStatus').textContent = 'Synced';
+        document.getElementById('syncStatus').textContent = 'Firebase Saved';
       });
     }
 
     async function saveAll(skipDebounce = false) {
-      if (!firebaseConnected) return;
       state.lastWriteVersion = (Number(state.lastWriteVersion) || 0) + 1;
       try {
         localStorage.setItem('fb_ai_write_ver', String(state.lastWriteVersion));
@@ -1291,10 +1216,9 @@
         localStorage.setItem('fb_ai_settings', JSON.stringify(state.settings));
       } catch (_) {}
 
-      document.getElementById('syncStatus').textContent = 'Syncing...';
-
-      const executeSave = async () => {
+      if (firebaseConnected && workspaceDocRef) {
         try {
+          document.getElementById('syncStatus').textContent = 'Saving...';
           await setDoc(workspaceDocRef, {
             courses: state.courses,
             courseChats: sanitizeChatsForRemote(state.courseChats),
@@ -1304,18 +1228,12 @@
             writeVersion: state.lastWriteVersion,
             updatedAt: Date.now()
           }, { merge: true });
-          document.getElementById('syncStatus').textContent = 'Synced';
+          document.getElementById('syncStatus').textContent = 'Firebase Saved';
         } catch (err) {
-          document.getElementById('syncStatus').textContent = 'Sync Failed';
+          document.getElementById('syncStatus').textContent = 'Local Saved';
         }
-      };
-
-      if (skipDebounce) {
-        clearTimeout(syncUpdateDebounce);
-        await executeSave();
       } else {
-        clearTimeout(syncUpdateDebounce);
-        syncUpdateDebounce = setTimeout(executeSave, 300);
+        document.getElementById('syncStatus').textContent = 'Configure Firebase';
       }
     }
 
@@ -1381,27 +1299,27 @@
     window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('closed');
     window.togglePlusMenu = e => {
       e.stopPropagation();
-      hideContextMenus();
+      hideFloatingContextMenu();
       document.getElementById('plusMenu').classList.toggle('show');
     };
 
-    function hideContextMenus() {
+    function hideFloatingContextMenu() {
       const ctx = document.getElementById('floatingContextMenu');
       if (ctx) ctx.classList.remove('show');
       state.contextTarget = null;
     }
 
-    window.closeCloseContextMenus = () => {
+    window.closeFloatingMenusOnOutside = () => {
       const m = document.getElementById('plusMenu');
       if (m && m.classList.contains('show')) m.classList.remove('show');
-      hideContextMenus();
+      hideFloatingContextMenu();
     };
 
-    window.triggerUploadFiles = () => { closeCloseContextMenus(); document.getElementById('quickFileInput').click(); };
-    window.triggerTakePhoto = () => { closeCloseContextMenus(); document.getElementById('cameraInput').click(); };
-    window.triggerGallery = () => { closeCloseContextMenus(); document.getElementById('galleryInput').click(); };
+    window.triggerUploadFiles = () => { closeFloatingMenusOnOutside(); document.getElementById('quickFileInput').click(); };
+    window.triggerTakePhoto = () => { closeFloatingMenusOnOutside(); document.getElementById('cameraInput').click(); };
+    window.triggerGallery = () => { closeFloatingMenusOnOutside(); document.getElementById('galleryInput').click(); };
 
-    function showContextMenu(target, primaryLabel, secondaryLabel, x, y) {
+    function openFloatingContextMenu(target, primaryLabel, secondaryLabel, x, y) {
       state.contextTarget = target;
       const ctx = document.getElementById('floatingContextMenu');
       const btn1 = document.getElementById('ctxPrimaryBtn');
@@ -1409,14 +1327,14 @@
       btn1.textContent = primaryLabel;
       btn2.textContent = secondaryLabel;
       const pad = 10;
-      const maxX = Math.max(pad, window.innerWidth - 175);
-      const maxY = Math.max(pad, window.innerHeight - 105);
+      const maxX = Math.max(pad, window.innerWidth - 165);
+      const maxY = Math.max(pad, window.innerHeight - 95);
       ctx.style.left = `${Math.min(Math.max(pad, x), maxX)}px`;
       ctx.style.top = `${Math.min(Math.max(pad, y), maxY)}px`;
       ctx.classList.add('show');
     }
 
-    function hookLongPress(el, onTriggerMenu, onNormalClick) {
+    function bindLongPressAndRightClick(el, onTriggerMenu, onNormalClick) {
       let pressTimer = null;
       let longPressed = false;
 
@@ -1428,7 +1346,7 @@
         pressTimer = setTimeout(() => {
           longPressed = true;
           onTriggerMenu(px, py);
-        }, 500);
+        }, 520);
       });
 
       ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(evtName => {
@@ -1461,7 +1379,7 @@
 
     document.getElementById('ctxPrimaryBtn').onclick = async () => {
       const target = state.contextTarget;
-      hideContextMenus();
+      hideFloatingContextMenu();
       if (!target) return;
 
       if (target.type === 'course') {
@@ -1489,15 +1407,15 @@
 
     document.getElementById('ctxSecondaryBtn').onclick = async () => {
       const target = state.contextTarget;
-      hideContextMenus();
+      hideFloatingContextMenu();
       if (!target) return;
 
       if (target.type === 'course') {
         if (state.courses.length <= 1) {
-          alert('At least one course is required.');
+          alert('At least one course must remain.');
           return;
         }
-        if (!confirm('Permanently remove this course workspace?')) return;
+        if (!confirm('Are you sure you want to delete this course?')) return;
         const removedLecs = state.lectures.filter(l => l.courseId === target.id);
         for (const l of removedLecs) {
           await deleteBinaryFile(l.id);
@@ -1512,7 +1430,7 @@
         await saveAll(true);
         renderAll();
       } else if (target.type === 'allChat') {
-        if (!confirm('Remove history item?')) return;
+        if (!confirm('Are you sure you want to delete this item?')) return;
         state.allChats = state.allChats.filter(c => c.id !== target.id);
         if (state.chatMode === 'all' && state.activeChatId === target.id) {
           state.activeChatId = null;
@@ -1520,7 +1438,7 @@
         await saveAll(true);
         renderAll();
       } else if (target.type === 'lecture') {
-        if (!confirm('Remove uploaded lecture material?')) return;
+        if (!confirm('Are you sure you want to delete this file?')) return;
         await deleteBinaryFile(target.id);
         state.lectures = state.lectures.filter(item => item.id !== target.id);
         await saveAll(true);
@@ -1560,11 +1478,11 @@
         li.className = 'list-item' + (state.chatMode === 'course' && c.id === state.activeCourseId ? ' active' : '');
         li.innerHTML = `<span class="item-label">${escapeHtml(c.name)}</span><span class="badge">${lecs.length}</span>`;
 
-        hookLongPress(
+        bindLongPressAndRightClick(
           li,
-          (px, py) => showContextMenu({ type: 'course', id: c.id }, 'Rename', 'Delete', px, py),
+          (px, py) => openFloatingContextMenu({ type: 'course', id: c.id }, 'Rename', 'Delete', px, py),
           () => {
-            hideContextMenus();
+            hideFloatingContextMenu();
             state.activeCourseId = c.id;
             localStorage.setItem('fb_ai_active_course', c.id);
             state.chatMode = 'course';
@@ -1596,11 +1514,11 @@
         li.className = 'list-item' + (state.chatMode === 'all' && chat.id === state.activeChatId ? ' active' : '');
         li.innerHTML = `<span class="item-label">${escapeHtml(chat.title)}</span>`;
 
-        hookLongPress(
+        bindLongPressAndRightClick(
           li,
-          (px, py) => showContextMenu({ type: 'allChat', id: chat.id }, 'Rename', 'Delete', px, py),
+          (px, py) => openFloatingContextMenu({ type: 'allChat', id: chat.id }, 'Rename', 'Delete', px, py),
           () => {
-            hideContextMenus();
+            hideFloatingContextMenu();
             state.chatMode = 'all';
             localStorage.setItem('fb_ai_chat_mode', 'all');
             state.activeChatId = chat.id;
@@ -1628,7 +1546,7 @@
     }
 
     window.startNewChat = () => {
-      hideContextMenus();
+      hideFloatingContextMenu();
       state.chatMode = 'all';
       localStorage.setItem('fb_ai_chat_mode', 'all');
       state.activeChatId = null;
@@ -1640,8 +1558,8 @@
     };
 
     window.addNewCourse = async () => {
-      hideContextMenus();
-      const name = prompt('Name the new course workspace:');
+      hideFloatingContextMenu();
+      const name = prompt('Enter course name:');
       if (!name || !name.trim()) return;
       const newC = { id: 'c_' + Date.now(), name: name.trim() };
       state.courses.push(newC);
@@ -1653,10 +1571,10 @@
     };
 
     window.openCourseManager = () => {
-      hideContextMenus();
+      hideFloatingContextMenu();
       const course = getActiveCourse();
       if (!course) return;
-      document.getElementById('modalCourseTitle').textContent = `${course.name} Materials`;
+      document.getElementById('modalCourseTitle').textContent = `${course.name} Files`;
       renderCourseLectures();
       document.getElementById('courseModal').classList.add('show');
     };
@@ -1665,7 +1583,7 @@
       const lecs = getLecturesByCourse(state.activeCourseId);
       const container = document.getElementById('courseLecturesList');
       if (lecs.length === 0) {
-        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">No lectures uploaded yet.</p>';
+        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">No files uploaded for this course yet.</p>';
         return;
       }
       container.innerHTML = '';
@@ -1673,9 +1591,9 @@
         const div = document.createElement('div');
         div.className = 'lecture-item';
         div.innerHTML = `<span class="lecture-name">${escapeHtml(l.name)}</span>`;
-        hookLongPress(
+        bindLongPressAndRightClick(
           div,
-          (px, py) => showContextMenu({ type: 'lecture', id: l.id }, 'Download', 'Delete', px, py),
+          (px, py) => openFloatingContextMenu({ type: 'lecture', id: l.id }, 'Download', 'Delete', px, py),
           null
         );
         container.appendChild(div);
@@ -1688,7 +1606,7 @@
       const btn = document.getElementById('uploadCourseBtn');
       const prevText = btn.textContent;
       btn.disabled = true;
-      btn.textContent = 'Injecting lectures...';
+      btn.textContent = 'Reading files...';
 
       try {
         for (const file of Array.from(e.target.files)) {
@@ -1706,7 +1624,7 @@
         renderCourseLectures();
         renderAll();
       } catch (err) {
-        alert(`File error: ${err.message}`);
+        alert(`File read error: ${err.message}`);
       } finally {
         e.target.value = '';
         btn.disabled = false;
@@ -1876,16 +1794,16 @@
       if (codeBlocks.length > 1) {
         const proseOnly = text.replace(fenceRegex, '').trim();
         const combinedBody = codeBlocks
-          .map((b, idx) => `Section ${idx + 1}\n${b.body}`)
+          .map((b, idx) => `Question ${idx + 1}\n${b.body}`)
           .join('\n\n');
         let html = '';
         if (proseOnly) {
-          html += `<div>${escapeHtml(proseOnly)}</div>`;
+          html += `<span>${escapeHtml(proseOnly)}</span>`;
         }
         html += `
           <div class="code-box">
             <div class="code-header">
-              <span>All Blocks</span>
+              <span>All Questions</span>
               <button type="button" class="copy-code-btn" onclick="copyCodeBlock(this)">Copy</button>
             </div>
             <pre><code>${escapeHtml(combinedBody)}</code></pre>
@@ -1898,7 +1816,7 @@
       for (let i = 0; i < parts.length; i += 3) {
         const prose = parts[i] || '';
         if (prose) {
-          html += `<div>${escapeHtml(prose)}</div>`;
+          html += `<span>${escapeHtml(prose)}</span>`;
         }
         if (i + 2 < parts.length) {
           const lang = (parts[i + 1] || 'code').trim() || 'code';
@@ -1922,8 +1840,8 @@
       if (!chat || chat.messages.length === 0) {
         container.innerHTML = `
           <div class="empty-state">
-            <h2>Workspace Empty</h2>
-            <p>Begin a sequence or inspect synced activity.</p>
+            <h2>How can I help?</h2>
+            <p>Upload PDF, Word, PowerPoint, code, or text lecture files inside each course and ask questions.</p>
           </div>`;
         return;
       }
@@ -1932,9 +1850,8 @@
         const div = document.createElement('div');
         div.className = 'msg ' + m.role;
         const isLastAi = m.role === 'ai' && idx === chat.messages.length - 1;
-
         if (isLastAi && state.isGenerating && !m.content) {
-          div.innerHTML = `<div class="loading-box"><span class="spinner"></span><span>Executing computation...</span></div>`;
+          div.innerHTML = `<div class="loading-box"><span class="spinner"></span><span>Loading...</span></div>`;
         } else if (m.role === 'ai') {
           div.innerHTML = formatAiContent(m.content);
         } else {
@@ -1946,24 +1863,23 @@
               const imgEl = document.createElement('img');
               imgEl.className = 'msg-image-thumb';
               imgEl.src = img.dataUrl;
-              imgEl.alt = img.name || 'Attachment';
+              imgEl.alt = img.name || 'Image';
               imgEl.onclick = () => window.openImageViewer(img.dataUrl, img.name || 'Image');
               imgWrap.appendChild(imgEl);
             });
             div.appendChild(imgWrap);
           }
           if (m.questionText) {
-            const qBox = document.createElement('div');
-            qBox.className = 'question-box';
-            qBox.textContent = m.questionText;
-            div.appendChild(qBox);
+            const qEl = document.createElement('div');
+            qEl.textContent = m.questionText;
+            div.appendChild(qEl);
 
             const copyRow = document.createElement('div');
             copyRow.className = 'msg-copy-row';
             const copyBtn = document.createElement('button');
             copyBtn.type = 'button';
             copyBtn.className = 'copy-code-btn';
-            copyBtn.textContent = 'Copy Question';
+            copyBtn.textContent = 'Copy';
             copyBtn.onclick = () => window.copyTextDirect(copyBtn, m.questionText);
             copyRow.appendChild(copyBtn);
             div.appendChild(copyRow);
@@ -1989,7 +1905,7 @@
       const parts = [];
       quickFiles.forEach(f => {
         if (!f.isImage) {
-          parts.push(`[Context File: ${f.name}]\n${f.content.slice(0, 16000)}`);
+          parts.push(`[Attached File: ${f.name}]\n${f.content.slice(0, 16000)}`);
         }
       });
 
@@ -2011,7 +1927,7 @@
         });
         scored.sort((a, b) => b.score - a.score);
         const topChunks = scored.slice(0, 6).map(s => s.chunk).join('\n...\n').slice(0, perLectureLimit);
-        parts.push(`[Lecture Material: ${lec.name}]\n${topChunks}`);
+        parts.push(`[Lecture File: ${lec.name}]\n${topChunks}`);
       });
 
       return parts.join('\n\n====================\n\n').slice(0, 52000);
@@ -2040,7 +1956,7 @@
           contents,
           generationConfig: {
             maxOutputTokens: 8192,
-            temperature: 0.15
+            temperature: 0.2
           }
         })
       }, 15000);
@@ -2101,12 +2017,12 @@
         contents = [
           ...baseContents,
           { role: 'model', parts: [{ text: fullText }] },
-          { role: 'user', parts: [{ text: 'Continue directly.' }] }
+          { role: 'user', parts: [{ text: 'Continue directly from where you stopped without repeating anything.' }] }
         ];
       }
 
       if (!fullText.trim()) {
-        throw new Error('Empty response.');
+        throw new Error('Empty response received.');
       }
       return fullText;
     }
@@ -2126,11 +2042,11 @@
         configuredModel,
         'gemini-2.5-flash',
         'gemini-2.5-flash-lite',
-        'gemini-1.5-pro'
+        'gemini-2.0-flash'
       ].filter(Boolean))];
 
       if (!keys.length) {
-        throw new Error('Enter an active Gemini API Key in Settings.');
+        throw new Error('Please enter at least one Gemini API Key in Settings (= -> ⚙).');
       }
 
       const contents = historyMessages.map(m => ({
@@ -2160,7 +2076,7 @@
           }
         }
       }
-      throw lastErr || new Error('All engines rejected query.');
+      throw lastErr || new Error('All configured API keys failed.');
     }
 
     function parseQuestionAndAnswer(rawOutput, fallbackQuestion, hasImages) {
@@ -2176,7 +2092,7 @@
         };
       }
       return {
-        questionText: fallbackQuestion,
+        questionText: fallbackQuestion || 'Question from image',
         answerText: txt
       };
     }
@@ -2208,7 +2124,7 @@
           const clean = (rawText || '').replace(/\s+/g, ' ').trim();
           chat = {
             id: 'all_chat_' + Date.now(),
-            title: clean ? clean.slice(0, 32) : 'Query',
+            title: clean ? clean.slice(0, 32) : 'General Topic',
             messages: []
           };
           state.allChats.push(chat);
@@ -2224,13 +2140,13 @@
       const textParts = [];
       if (rawText) textParts.push(rawText);
       if (nonImageFiles.length > 0) {
-        textParts.push(`[Attached Files: ${nonImageFiles.map(f => f.name).join(', ')}]`);
+        textParts.push(`[Attachments: ${nonImageFiles.map(f => f.name).join(', ')}]`);
       }
 
       const userMsg = {
         role: 'user',
         content: textParts.join('\n\n'),
-        questionText: '',
+        questionText: imageAttachments.length > 0 ? (rawText || 'Question') : '',
         images: imageAttachments
       };
 
@@ -2252,31 +2168,35 @@
       const images = currentQuickFiles.filter(f => f.isImage && f.base64);
       const hasImages = images.length > 0;
 
-      const imageParsingInstruction = hasImages
-        ? `Because an image is attached, strictly analyze the image, isolate and extract ONLY the explicit exam/homework question text. Do not include academic years, semester labels, greetings, or filler. Output strictly formatted as:
+      const imageFormatInstruction = hasImages
+        ? `Because an image is attached, start your response with:
 ---QUESTION---
-<Clean body isolated question>
+<ONLY academic body course/lecture/page exact greetings headers, labels, numbers, or question semester the without years,>
 ---ANSWER---
-<Full lecture matching solution step-by-step style>
+<complete solution>
 `
         : '';
 
       const systemPrompt = isCourseMode
-        ? `You are an automated engine solving problems strictly within the context of "${courseName}".
-${imageParsingInstruction}Carefully read all details in course files, code snippets, and attached images to deduce the instructor's expected methodology. Output cleanly formatted solutions matching the teaching conventions without conversational fluff. Put executable code blocks inside fenced markers (\`\`\`language ... \`\`\`).
+        ? `You are a high-precision, lecture-aligned exam and problem solver for "${courseName}".
+${imageFormatInstruction}First carefully read and interpret every word, number, symbol, diagram, code snippet, and attachment/image in the question so you understand the exact intent of the instructor's question (including implied inputs such as input() when a user enters values, loops, conditions, formulas, or formatting).
+Then solve the question strictly using the exact method, steps, formulas, variable conventions, and coding style taught by the instructor in the uploaded course lecture files below so the solution aligns with the instructor's grading style.
+- Always complete every part of the answer from start to finish without cutting off mid-code or mid-line.
+- If the answer is practical code (MATLAB, Java, C++, Python, etc.), put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
+- Output ONLY the accurate, well-structured solution matching the lecture style without unrequested filler.
 
-Uploaded Materials:
-${contextText || 'None.'}`
-        : `You are an automated problem-solving agent.
-${imageParsingInstruction}Analyze inputs thoroughly and generate absolute, detailed, accurate solutions. Ensure code is enclosed in fenced code blocks.
+Uploaded Course Lecture Files:
+${contextText || 'No lecture files uploaded for this course yet.'}`
+        : `You are a sharp, accurate, and comprehensive AI problem solver.
+${imageFormatInstruction}Carefully analyze every detail in the user's text, code, files, and images, understand the exact intent behind the question, and deliver a clear, complete, accurate answer from start to finish.
+- If the answer is practical code, put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
 
-Context:
-${contextText || 'None.'}`;
+${contextText ? `Attached Files:\n${contextText}` : ''}`;
 
       const priorMessages = chat.messages.slice(0, -2);
-      const userTurnText = rawText || 'Analyze the provided materials/image and construct the solution.';
+      const userTurnText = rawText || 'Carefully read and solve every detail shown in the attached image or file accurately and completely.';
 
-      let lastSyncTime = Date.now();
+      let lastSyncAt = 0;
       try {
         await runGeminiAnswerOnly(
           systemPrompt,
@@ -2284,21 +2204,21 @@ ${contextText || 'None.'}`;
           images,
           userTurnText,
           partialText => {
-            const parsed = parseQuestionAndAnswer(partialText, rawText || 'Extracted Question', hasImages);
+            const parsed = parseQuestionAndAnswer(partialText, rawText || 'Question', hasImages);
             if (hasImages && parsed.questionText) {
               userMsg.questionText = parsed.questionText;
             }
             aiMsg.content = parsed.answerText;
             renderMessages();
             const now = Date.now();
-            if (now - lastSyncTime > 250) {
-              lastSyncTime = now;
+            if (now - lastSyncAt > 400) {
+              lastSyncAt = now;
               saveAll(false);
             }
           }
         );
       } catch (err) {
-        aiMsg.content = `Computation Error: ${err.message}`;
+        aiMsg.content = `Error: ${err.message}`;
       } finally {
         state.isGenerating = false;
         await saveAll(true);
@@ -2308,7 +2228,7 @@ ${contextText || 'None.'}`;
 
     function showSettingsModalDirectly() {
       const keys = getConfiguredApiKeys();
-      for (let i = 1; i <= 2; i++) {
+      for (let i = 1; i <= 5; i++) {
         const el = document.getElementById(`geminiApiKey${i}`);
         if (el) {
           el.disabled = false;
@@ -2320,7 +2240,7 @@ ${contextText || 'None.'}`;
     }
 
     window.openSettings = () => {
-      hideContextMenus();
+      hideFloatingContextMenu();
       const pinInput = document.getElementById('pinCodeInput');
       pinInput.value = '';
       document.getElementById('pinModal').classList.add('show');
@@ -2346,10 +2266,10 @@ ${contextText || 'None.'}`;
       const btn = document.getElementById('saveSettingsBtn');
       const prevText = btn.textContent;
       btn.disabled = true;
-      btn.textContent = 'Saving Context...';
+      btn.textContent = 'Saving...';
       try {
         const keys = [];
-        for (let i = 1; i <= 2; i++) {
+        for (let i = 1; i <= 5; i++) {
           const el = document.getElementById(`geminiApiKey${i}`);
           const val = (el?.value || '').trim();
           if (val) keys.push(val);
