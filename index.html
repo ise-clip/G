@@ -331,6 +331,11 @@
       display: block;
     }
 
+    .msg-copy-row {
+      display: flex;
+      justify-content: flex-end;
+    }
+
     .msg.ai {
       align-self: flex-start;
       width: 100%;
@@ -632,6 +637,14 @@
       margin-bottom: 6px;
     }
 
+    .form-group input:disabled {
+      background: #141518;
+      color: #6f767d;
+      border-color: #1e2024;
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+
     .btn-primary {
       background: var(--bright-blue);
       color: #ffffff;
@@ -803,12 +816,12 @@
         <button class="icon-btn" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="form-group">
-        <label>Gemini API Keys (up to 5 keys - auto fallback)</label>
-        <input type="password" id="geminiApiKey1" placeholder="API Key 1 (AIza...)" />
-        <input type="password" id="geminiApiKey2" placeholder="API Key 2 (optional)" />
-        <input type="password" id="geminiApiKey3" placeholder="API Key 3 (optional)" />
-        <input type="password" id="geminiApiKey4" placeholder="API Key 4 (optional)" />
-        <input type="password" id="geminiApiKey5" placeholder="API Key 5 (optional)" />
+        <label>Gemini API Keys (up to 5 keys - sequential unlock)</label>
+        <input type="password" id="geminiApiKey1" placeholder="API Key 1 (AIza...)" oninput="syncSequentialApiInputs()" />
+        <input type="password" id="geminiApiKey2" placeholder="API Key 2" oninput="syncSequentialApiInputs()" disabled />
+        <input type="password" id="geminiApiKey3" placeholder="API Key 3" oninput="syncSequentialApiInputs()" disabled />
+        <input type="password" id="geminiApiKey4" placeholder="API Key 4" oninput="syncSequentialApiInputs()" disabled />
+        <input type="password" id="geminiApiKey5" placeholder="API Key 5" oninput="syncSequentialApiInputs()" disabled />
       </div>
       <div class="form-group">
         <label>Gemini Model</label>
@@ -858,8 +871,8 @@
       courseChats: JSON.parse(localStorage.getItem('fb_ai_course_chats')) || {},
       allChats: JSON.parse(localStorage.getItem('fb_ai_all_chats')) || [],
       lectures: JSON.parse(localStorage.getItem('fb_ai_lectures')) || [],
-      chatMode: 'course',
-      activeChatId: null,
+      chatMode: localStorage.getItem('fb_ai_chat_mode') || 'course',
+      activeChatId: localStorage.getItem('fb_ai_active_chat_id') || null,
       quickFiles: [],
       isGenerating: false,
       contextTarget: null,
@@ -989,6 +1002,7 @@
     function applyRemoteData(remote) {
       if (!remote) return;
       if (Array.isArray(remote.courses) && remote.courses.length) state.courses = remote.courses;
+      if (remote.activeCourseId) state.activeCourseId = remote.activeCourseId;
       if (remote.courseChats && typeof remote.courseChats === 'object') state.courseChats = remote.courseChats;
       if (Array.isArray(remote.allChats)) state.allChats = remote.allChats;
       if (Array.isArray(remote.lectures)) state.lectures = remote.lectures;
@@ -1004,6 +1018,7 @@
       }
       try {
         localStorage.setItem('fb_ai_courses', JSON.stringify(state.courses));
+        localStorage.setItem('fb_ai_active_course', state.activeCourseId);
         localStorage.setItem('fb_ai_course_chats', JSON.stringify(state.courseChats));
         localStorage.setItem('fb_ai_all_chats', JSON.stringify(state.allChats));
         localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
@@ -1026,11 +1041,11 @@
     function startRealtimeSync() {
       if (!firebaseConnected || !workspaceDocRef) return;
       onSnapshot(workspaceDocRef, snap => {
-        if (!snap.exists() || state.isGenerating) return;
+        if (!snap.exists()) return;
         const remote = snap.data();
         if (remote.updatedAt && remote.updatedAt <= state.lastLocalWriteAt) return;
         applyRemoteData(remote);
-        renderAll();
+        renderAll(true);
       });
     }
 
@@ -1041,6 +1056,10 @@
         localStorage.setItem('fb_ai_course_chats', JSON.stringify(state.courseChats));
         localStorage.setItem('fb_ai_all_chats', JSON.stringify(state.allChats));
         localStorage.setItem('fb_ai_lectures', JSON.stringify(state.lectures));
+        localStorage.setItem('fb_ai_chat_mode', state.chatMode);
+        if (state.activeChatId) {
+          localStorage.setItem('fb_ai_active_chat_id', state.activeChatId);
+        }
         localStorage.setItem('fb_ai_settings', JSON.stringify(state.settings));
       } catch (_) {}
 
@@ -1052,6 +1071,7 @@
           document.getElementById('syncStatus').textContent = 'Saving...';
           await setDoc(workspaceDocRef, {
             courses: state.courses,
+            activeCourseId: state.activeCourseId,
             courseChats: state.courseChats,
             allChats: state.allChats,
             lectures: state.lectures,
@@ -1287,13 +1307,13 @@
 
     function getActiveChat() {
       if (state.chatMode === 'all') {
-        return state.allChats.find(c => c.id === state.activeChatId) || null;
+        return state.allChats.find(c => c.id === state.activeChatId) || state.allChats[state.allChats.length - 1] || null;
       }
       const list = state.courseChats[state.activeCourseId] || [];
-      return list.find(c => c.id === state.activeChatId) || list[0] || null;
+      return list.find(c => c.id === state.activeChatId) || list[list.length - 1] || null;
     }
 
-    function renderAll() {
+    function renderAll(fromRemote = false) {
       const courseList = document.getElementById('courseList');
       courseList.innerHTML = '';
 
@@ -1311,8 +1331,9 @@
             state.activeCourseId = c.id;
             localStorage.setItem('fb_ai_active_course', c.id);
             state.chatMode = 'course';
+            localStorage.setItem('fb_ai_chat_mode', 'course');
             const cChats = state.courseChats[c.id] || [];
-            state.activeChatId = cChats.length ? cChats[0].id : null;
+            state.activeChatId = cChats.length ? cChats[cChats.length - 1].id : null;
             renderAll();
           }
         );
@@ -1339,12 +1360,18 @@
           () => {
             hideFloatingContextMenu();
             state.chatMode = 'all';
+            localStorage.setItem('fb_ai_chat_mode', 'all');
             state.activeChatId = chat.id;
+            localStorage.setItem('fb_ai_active_chat_id', chat.id);
             renderAll();
           }
         );
         allList.appendChild(li);
       });
+
+      if (fromRemote && state.chatMode === 'all' && state.allChats.length > 0 && !state.allChats.some(c => c.id === state.activeChatId)) {
+        state.activeChatId = state.allChats[state.allChats.length - 1].id;
+      }
 
       renderMessages();
       syncSendButtonState();
@@ -1353,7 +1380,9 @@
     window.startNewChat = () => {
       hideFloatingContextMenu();
       state.chatMode = 'all';
+      localStorage.setItem('fb_ai_chat_mode', 'all');
       state.activeChatId = null;
+      localStorage.removeItem('fb_ai_active_chat_id');
       state.quickFiles = [];
       document.getElementById('promptInput').value = '';
       renderQuickFiles();
@@ -1537,6 +1566,14 @@
         .replace(/"/g, '&quot;');
     }
 
+    window.copyTextDirect = (btn, textVal) => {
+      navigator.clipboard.writeText(textVal || '').then(() => {
+        const prev = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      });
+    };
+
     window.copyCodeBlock = btn => {
       const box = btn.closest('.code-box');
       const codeEl = box ? box.querySelector('code') : null;
@@ -1639,7 +1676,21 @@
             });
             div.appendChild(imgWrap);
           }
-          if (m.content) {
+          if (m.questionText) {
+            const qEl = document.createElement('div');
+            qEl.textContent = m.questionText;
+            div.appendChild(qEl);
+
+            const copyRow = document.createElement('div');
+            copyRow.className = 'msg-copy-row';
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'copy-code-btn';
+            copyBtn.textContent = 'Copy';
+            copyBtn.onclick = () => window.copyTextDirect(copyBtn, m.questionText);
+            copyRow.appendChild(copyBtn);
+            div.appendChild(copyRow);
+          } else if (m.content) {
             const txtEl = document.createElement('div');
             txtEl.textContent = m.content;
             div.appendChild(txtEl);
@@ -1689,89 +1740,81 @@
       return parts.join('\n\n====================\n\n').slice(0, 52000);
     }
 
-    async function generateGeminiComplete(modelName, apiKey, systemPrompt, contents, onChunk) {
-      const streamEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
-      let fullText = '';
+    async function streamSinglePass(modelName, apiKey, systemPrompt, contents, existingText, onChunk) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+      let currentText = existingText;
+      let finishReason = '';
 
-      try {
-        const res = await fetch(streamEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemPrompt }] },
-            contents,
-            generationConfig: {
-              maxOutputTokens: 8192,
-              temperature: 0.2
-            }
-          })
-        });
-
-        if (!res.ok) {
-          let errMsg = `HTTP ${res.status}`;
-          try {
-            const errJson = await res.json();
-            errMsg = errJson.error?.message || errMsg;
-          } catch (_) {}
-          throw new Error(errMsg);
-        }
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed.startsWith('data:')) continue;
-            const jsonStr = trimmed.slice(5).trim();
-            if (!jsonStr || jsonStr === '[DONE]') continue;
-            try {
-              const parsed = JSON.parse(jsonStr);
-              const parts = parsed.candidates?.[0]?.content?.parts || [];
-              for (const p of parts) {
-                if (p.text) {
-                  fullText += p.text;
-                  onChunk(fullText);
-                }
-              }
-            } catch (_) {}
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: {
+            maxOutputTokens: 8192,
+            temperature: 0.2
           }
-        }
-      } catch (streamErr) {
-        if (fullText.trim().length > 0) {
-          return fullText;
-        }
-        const fallbackEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const fallbackRes = await fetch(fallbackEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemPrompt }] },
-            contents,
-            generationConfig: {
-              maxOutputTokens: 8192,
-              temperature: 0.2
+        })
+      });
+
+      if (!res.ok) {
+        let errMsg = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          errMsg = errJson.error?.message || errMsg;
+        } catch (_) {}
+        throw new Error(errMsg);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('data:')) continue;
+          const jsonStr = trimmed.slice(5).trim();
+          if (!jsonStr || jsonStr === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const cand = parsed.candidates?.[0];
+            if (cand?.finishReason) finishReason = cand.finishReason;
+            const parts = cand?.content?.parts || [];
+            for (const p of parts) {
+              if (p.text) {
+                currentText += p.text;
+                onChunk(currentText);
+              }
             }
-          })
-        });
-        if (!fallbackRes.ok) {
-          throw streamErr;
+          } catch (_) {}
         }
-        const data = await fallbackRes.json();
-        const parts = data.candidates?.[0]?.content?.parts || [];
-        fullText = parts.map(p => p.text || '').join('');
-        if (fullText) {
-          onChunk(fullText);
-          return fullText;
-        }
-        throw streamErr;
+      }
+
+      return { text: currentText, finishReason };
+    }
+
+    async function generateGeminiComplete(modelName, apiKey, systemPrompt, baseContents, onChunk) {
+      let fullText = '';
+      let contents = [...baseContents];
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const pass = await streamSinglePass(modelName, apiKey, systemPrompt, contents, fullText, onChunk);
+        fullText = pass.text;
+        const needsContinue = pass.finishReason === 'MAX_TOKENS' || (fullText.trim().length > 0 && pass.finishReason && pass.finishReason !== 'STOP');
+        if (!needsContinue) break;
+        contents = [
+          ...baseContents,
+          { role: 'model', parts: [{ text: fullText }] },
+          { role: 'user', parts: [{ text: 'Continue directly from where you stopped without repeating anything.' }] }
+        ];
       }
 
       if (!fullText.trim()) {
@@ -1830,6 +1873,18 @@
       throw lastErr || new Error('All configured API keys failed.');
     }
 
+    async function extractQuestionTextFromImages(images, rawText) {
+      if (!images.length) return rawText || '';
+      const extracted = await runGeminiAnswerOnly(
+        'Transcribe the exact question or text written inside the image cleanly and accurately. Output ONLY the transcribed question text without commentary.',
+        [],
+        images,
+        rawText ? `Extract the exact question from the image (context: ${rawText}).` : 'Extract the exact question from the image.',
+        () => {}
+      );
+      return (extracted || rawText || '').trim();
+    }
+
     window.sendMessage = async () => {
       if (state.isGenerating) return;
       const input = document.getElementById('promptInput');
@@ -1844,11 +1899,14 @@
       if (!chat) {
         if (isCourseMode) {
           chat = {
-            id: `course_chat_${state.activeCourseId}`,
+            id: `course_chat_${state.activeCourseId}_${Date.now()}`,
             title: courseName,
             messages: []
           };
-          state.courseChats[state.activeCourseId] = [chat];
+          if (!Array.isArray(state.courseChats[state.activeCourseId])) {
+            state.courseChats[state.activeCourseId] = [];
+          }
+          state.courseChats[state.activeCourseId].push(chat);
           state.activeChatId = chat.id;
         } else {
           const clean = (rawText || '').replace(/\s+/g, ' ').trim();
@@ -1873,11 +1931,14 @@
         textParts.push(`[Attachments: ${nonImageFiles.map(f => f.name).join(', ')}]`);
       }
 
-      chat.messages.push({
+      const userMsg = {
         role: 'user',
         content: textParts.join('\n\n'),
+        questionText: imageAttachments.length > 0 ? (rawText || 'Reading question...') : '',
         images: imageAttachments
-      });
+      };
+
+      chat.messages.push(userMsg);
 
       input.value = '';
       const currentQuickFiles = [...state.quickFiles];
@@ -1893,9 +1954,22 @@
       const contextText = buildCourseLectureContext(lectures, currentQuickFiles, rawText);
       const images = currentQuickFiles.filter(f => f.isImage && f.base64);
 
+      if (images.length > 0) {
+        try {
+          const qText = await extractQuestionTextFromImages(images, rawText);
+          if (qText) {
+            userMsg.questionText = qText;
+            userMsg.content = rawText ? `${rawText}\n${qText}` : qText;
+            renderMessages();
+          }
+        } catch (_) {
+          userMsg.questionText = rawText || 'Question from image';
+        }
+      }
+
       const systemPrompt = isCourseMode
         ? `You are a high-precision, lecture-aligned exam and problem solver for "${courseName}".
-First carefully read and interpret every word, number, symbol, diagram, code snippet, and attachment/image in the question so you understand the exact intent of the instructor's question (including implied inputs, loops, conditions, formulas, or formatting).
+First carefully read and interpret every word, number, symbol, diagram, code snippet, and attachment/image in the question so you understand the exact intent of the instructor's question (including implied inputs such as input() when a user enters values, loops, conditions, formulas, or formatting).
 Then solve the question strictly using the exact method, steps, formulas, variable conventions, and coding style taught by the instructor in the uploaded course lecture files below so the solution aligns with the instructor's grading style.
 - Always complete every part of the answer from start to finish without cutting off mid-code or mid-line.
 - If the answer is practical code (MATLAB, Java, C++, Python, etc.), put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
@@ -1910,7 +1984,7 @@ Carefully analyze every detail in the user's text, code, files, and images, unde
 ${contextText ? `Attached Files:\n${contextText}` : ''}`;
 
       const priorMessages = chat.messages.slice(0, -2);
-      const userTurnText = rawText || 'Carefully read and solve every detail shown in the attached image or file accurately and completely.';
+      const userTurnText = userMsg.questionText || rawText || 'Carefully read and solve every detail shown in the attached image or file accurately and completely.';
 
       try {
         await runGeminiAnswerOnly(
@@ -1932,12 +2006,30 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
       }
     };
 
+    window.syncSequentialApiInputs = () => {
+      const inputs = [1, 2, 3, 4, 5].map(i => document.getElementById(`geminiApiKey${i}`));
+      for (let i = 0; i < inputs.length; i++) {
+        const el = inputs[i];
+        if (!el) continue;
+        if (i === 0) {
+          el.disabled = false;
+        } else {
+          const prevVal = (inputs[i - 1]?.value || '').trim();
+          const prevDisabled = Boolean(inputs[i - 1]?.disabled);
+          const canUnlock = !prevDisabled && prevVal.length > 0;
+          el.disabled = !canUnlock;
+          if (!canUnlock) el.value = '';
+        }
+      }
+    };
+
     function showSettingsModalDirectly() {
       const keys = getConfiguredApiKeys();
       for (let i = 1; i <= 5; i++) {
         const el = document.getElementById(`geminiApiKey${i}`);
         if (el) el.value = keys[i - 1] || '';
       }
+      window.syncSequentialApiInputs();
       document.getElementById('geminiModel').value = state.settings.geminiModel || 'gemini-3.5-flash-lite';
       document.getElementById('settingsModal').classList.add('show');
     }
@@ -1973,7 +2065,8 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
       try {
         const keys = [];
         for (let i = 1; i <= 5; i++) {
-          const val = (document.getElementById(`geminiApiKey${i}`)?.value || '').trim();
+          const el = document.getElementById(`geminiApiKey${i}`);
+          const val = (el && !el.disabled ? el.value : '').trim();
           if (val) keys.push(val);
         }
         state.settings.apiKeys = keys.slice(0, 5);
@@ -1990,7 +2083,7 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
 
     renderAll();
     loadFromFirebase().then(() => {
-      renderAll();
+      renderAll(true);
       startRealtimeSync();
     });
   </script>
