@@ -1932,12 +1932,22 @@
       return parts.join('\n\n====================\n\n').slice(0, 52000);
     }
 
+    async function fetchWithTimeout(url, options, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function streamSinglePass(modelName, apiKey, systemPrompt, contents, existingText, onChunk) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
       let currentText = existingText;
       let finishReason = '';
 
-      const res = await fetch(endpoint, {
+      const res = await fetchWithTimeout(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1948,7 +1958,7 @@
             temperature: 0.2
           }
         })
-      });
+      }, 15000);
 
       if (!res.ok) {
         let errMsg = `HTTP ${res.status}`;
@@ -2026,8 +2036,13 @@
 
     async function runGeminiAnswerOnly(systemPrompt, historyMessages, images, latestText, onChunk) {
       const keys = getConfiguredApiKeys();
-      const primaryModel = (state.settings.geminiModel || 'gemini-3.5-flash-lite').trim();
-      const fallbackModel = primaryModel.includes('lite') ? 'gemini-3.5-flash' : 'gemini-3.5-flash-lite';
+      const configuredModel = (state.settings.geminiModel || 'gemini-2.5-flash').trim();
+      const candidateModels = [...new Set([
+        configuredModel,
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite',
+        'gemini-2.0-flash'
+      ].filter(Boolean))];
 
       if (!keys.length) {
         throw new Error('Please enter at least one Gemini API Key in Settings (= -> ⚙).');
@@ -2052,30 +2067,33 @@
 
       let lastErr = null;
       for (const apiKey of keys) {
-        try {
-          return await generateGeminiComplete(primaryModel, apiKey, systemPrompt, contents, onChunk);
-        } catch (err) {
-          lastErr = err;
+        for (const mName of candidateModels) {
           try {
-            return await generateGeminiComplete(fallbackModel, apiKey, systemPrompt, contents, onChunk);
-          } catch (fallbackErr) {
-            lastErr = fallbackErr;
+            return await generateGeminiComplete(mName, apiKey, systemPrompt, contents, onChunk);
+          } catch (err) {
+            lastErr = err;
           }
         }
       }
       throw lastErr || new Error('All configured API keys failed.');
     }
 
-    async function extractQuestionTextFromImages(images, rawText) {
-      if (!images.length) return rawText || '';
-      const extracted = await runGeminiAnswerOnly(
-        'Extract ONLY the exact question body inside the image. Do NOT include headers, academic years, semester info, course/lecture/page labels, instructions/notes, or greetings/closing words. Output ONLY the clean question text.',
-        [],
-        images,
-        rawText ? `Extract only the question body from the image (user note: ${rawText}).` : 'Extract only the question body from the image.',
-        () => {}
-      );
-      return (extracted || rawText || '').trim();
+    function parseQuestionAndAnswer(rawOutput, fallbackQuestion, hasImages) {
+      const txt = String(rawOutput || '').trim();
+      if (!hasImages) {
+        return { questionText: '', answerText: txt };
+      }
+      const qMatch = txt.match(/---QUESTION---\s*([\s\S]*?)\s*---ANSWER---\s*([\s\S]*)/i);
+      if (qMatch) {
+        return {
+          questionText: (qMatch[1] || fallbackQuestion || '').trim(),
+          answerText: (qMatch[2] || '').trim()
+        };
+      }
+      return {
+        questionText: fallbackQuestion || 'Question from image',
+        answerText: txt
+      };
     }
 
     window.sendMessage = async () => {
@@ -2127,7 +2145,7 @@
       const userMsg = {
         role: 'user',
         content: textParts.join('\n\n'),
-        questionText: imageAttachments.length > 0 ? (rawText || 'Reading question...') : '',
+        questionText: imageAttachments.length > 0 ? (rawText || 'Question') : '',
         images: imageAttachments
       };
 
@@ -2142,29 +2160,25 @@
       chat.messages.push(aiMsg);
       state.isGenerating = true;
       renderAll();
-      await saveAll();
+      saveAll();
 
       const lectures = isCourseMode ? getLecturesByCourse(state.activeCourseId) : [];
       const contextText = buildCourseLectureContext(lectures, currentQuickFiles, rawText);
       const images = currentQuickFiles.filter(f => f.isImage && f.base64);
+      const hasImages = images.length > 0;
 
-      if (images.length > 0) {
-        try {
-          const qText = await extractQuestionTextFromImages(images, rawText);
-          if (qText) {
-            userMsg.questionText = qText;
-            userMsg.content = rawText ? `${rawText}\n${qText}` : qText;
-            renderMessages();
-            await saveAll();
-          }
-        } catch (_) {
-          userMsg.questionText = rawText || 'Question from image';
-        }
-      }
+      const imageFormatInstruction = hasImages
+        ? `Because an image is attached, start your response with:
+---QUESTION---
+<ONLY academic body exact from greetings headers, image labels, lecture/page or question semester, the without year,>
+---ANSWER---
+<complete solution>
+`
+        : '';
 
       const systemPrompt = isCourseMode
         ? `You are a high-precision, lecture-aligned exam and problem solver for "${courseName}".
-First carefully read and interpret every word, number, symbol, diagram, code snippet, and attachment/image in the question so you understand the exact intent of the instructor's question (including implied inputs such as input() when a user enters values, loops, conditions, formulas, or formatting).
+${imageFormatInstruction}First carefully read and interpret every word, number, symbol, diagram, code snippet, and attachment/image in the question so you understand the exact intent of the instructor's question (including implied inputs such as input() when a user enters values, loops, conditions, formulas, or formatting).
 Then solve the question strictly using the exact method, steps, formulas, variable conventions, and coding style taught by the instructor in the uploaded course lecture files below so the solution aligns with the instructor's grading style.
 - Always complete every part of the answer from start to finish without cutting off mid-code or mid-line.
 - If the answer is practical code (MATLAB, Java, C++, Python, etc.), put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
@@ -2173,13 +2187,13 @@ Then solve the question strictly using the exact method, steps, formulas, variab
 Uploaded Course Lecture Files:
 ${contextText || 'No lecture files uploaded for this course yet.'}`
         : `You are a sharp, accurate, and comprehensive AI problem solver.
-Carefully analyze every detail in the user's text, code, files, and images, understand the exact intent behind the question, and deliver a clear, complete, accurate answer from start to finish.
+${imageFormatInstruction}Carefully analyze every detail in the user's text, code, files, and images, understand the exact intent behind the question, and deliver a clear, complete, accurate answer from start to finish.
 - If the answer is practical code, put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
 
 ${contextText ? `Attached Files:\n${contextText}` : ''}`;
 
       const priorMessages = chat.messages.slice(0, -2);
-      const userTurnText = userMsg.questionText || rawText || 'Carefully read and solve every detail shown in the attached image or file accurately and completely.';
+      const userTurnText = rawText || 'Carefully read and solve every detail shown in the attached image or file accurately and completely.';
 
       try {
         await runGeminiAnswerOnly(
@@ -2188,7 +2202,11 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
           images,
           userTurnText,
           partialText => {
-            aiMsg.content = partialText;
+            const parsed = parseQuestionAndAnswer(partialText, rawText || 'Question', hasImages);
+            if (hasImages && parsed.questionText) {
+              userMsg.questionText = parsed.questionText;
+            }
+            aiMsg.content = parsed.answerText;
             renderMessages();
           }
         );
