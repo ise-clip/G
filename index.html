@@ -307,7 +307,8 @@
 
     .msg.user {
       align-self: flex-end;
-      background-color: var(--bg-input);
+      background-color: #1f2430;
+      border: 1px solid rgba(43, 130, 246, 0.25);
       padding: 11px 16px;
       border-radius: 20px 20px 4px 20px;
       display: flex;
@@ -625,7 +626,43 @@
       margin-bottom: 6px;
     }
 
-    .form-group input {
+    .api-key-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .api-key-row input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 10px 12px;
+      border-radius: 10px;
+      outline: none;
+      font-size: 16px;
+      margin-bottom: 0;
+    }
+
+    .mini-action-btn {
+      background: #23262e;
+      color: var(--text-main);
+      border: 1px solid #343844;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mini-action-btn:hover {
+      background: var(--bright-blue);
+      border-color: var(--bright-blue);
+      color: #fff;
+    }
+
+    .form-group input.model-input {
       width: 100%;
       background: var(--bg-input);
       border: 1px solid var(--border-color);
@@ -635,14 +672,6 @@
       outline: none;
       font-size: 16px;
       margin-bottom: 6px;
-    }
-
-    .form-group input:disabled {
-      background: #141518;
-      color: #6f767d;
-      border-color: #1e2024;
-      cursor: not-allowed;
-      opacity: 0.65;
     }
 
     .btn-primary {
@@ -816,16 +845,36 @@
         <button class="icon-btn" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="form-group">
-        <label>Gemini API Keys (up to 5 keys - sequential unlock)</label>
-        <input type="password" id="geminiApiKey1" placeholder="API Key 1 (AIza...)" oninput="syncSequentialApiInputs()" />
-        <input type="password" id="geminiApiKey2" placeholder="API Key 2" oninput="syncSequentialApiInputs()" disabled />
-        <input type="password" id="geminiApiKey3" placeholder="API Key 3" oninput="syncSequentialApiInputs()" disabled />
-        <input type="password" id="geminiApiKey4" placeholder="API Key 4" oninput="syncSequentialApiInputs()" disabled />
-        <input type="password" id="geminiApiKey5" placeholder="API Key 5" oninput="syncSequentialApiInputs()" disabled />
+        <label>Gemini API Keys (up to 5 keys - auto fallback)</label>
+        <div class="api-key-row">
+          <input type="password" id="geminiApiKey1" placeholder="API Key 1 (AIza...)" />
+          <button type="button" class="mini-action-btn" onclick="cutApiKey(1, this)">Cut</button>
+          <button type="button" class="mini-action-btn" onclick="copyApiKey(1, this)">Copy</button>
+        </div>
+        <div class="api-key-row">
+          <input type="password" id="geminiApiKey2" placeholder="API Key 2 (optional)" />
+          <button type="button" class="mini-action-btn" onclick="cutApiKey(2, this)">Cut</button>
+          <button type="button" class="mini-action-btn" onclick="copyApiKey(2, this)">Copy</button>
+        </div>
+        <div class="api-key-row">
+          <input type="password" id="geminiApiKey3" placeholder="API Key 3 (optional)" />
+          <button type="button" class="mini-action-btn" onclick="cutApiKey(3, this)">Cut</button>
+          <button type="button" class="mini-action-btn" onclick="copyApiKey(3, this)">Copy</button>
+        </div>
+        <div class="api-key-row">
+          <input type="password" id="geminiApiKey4" placeholder="API Key 4 (optional)" />
+          <button type="button" class="mini-action-btn" onclick="cutApiKey(4, this)">Cut</button>
+          <button type="button" class="mini-action-btn" onclick="copyApiKey(4, this)">Copy</button>
+        </div>
+        <div class="api-key-row">
+          <input type="password" id="geminiApiKey5" placeholder="API Key 5 (optional)" />
+          <button type="button" class="mini-action-btn" onclick="cutApiKey(5, this)">Cut</button>
+          <button type="button" class="mini-action-btn" onclick="copyApiKey(5, this)">Copy</button>
+        </div>
       </div>
       <div class="form-group">
         <label>Gemini Model</label>
-        <input type="text" id="geminiModel" value="gemini-3.5-flash-lite" />
+        <input type="text" class="model-input" id="geminiModel" value="gemini-3.5-flash-lite" />
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
         <button type="button" class="btn-primary" id="saveSettingsBtn" onclick="saveSettings()">Save</button>
@@ -1574,6 +1623,31 @@
       });
     };
 
+    window.cutApiKey = (slotIndex, btn) => {
+      const el = document.getElementById(`geminiApiKey${slotIndex}`);
+      if (!el) return;
+      const val = el.value || '';
+      if (!val) return;
+      navigator.clipboard.writeText(val).then(() => {
+        el.value = '';
+        const prev = btn.textContent;
+        btn.textContent = 'Cut';
+        setTimeout(() => { btn.textContent = prev; }, 1200);
+      });
+    };
+
+    window.copyApiKey = (slotIndex, btn) => {
+      const el = document.getElementById(`geminiApiKey${slotIndex}`);
+      if (!el) return;
+      const val = el.value || '';
+      if (!val) return;
+      navigator.clipboard.writeText(val).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = prev; }, 1200);
+      });
+    };
+
     window.copyCodeBlock = btn => {
       const box = btn.closest('.code-box');
       const codeEl = box ? box.querySelector('code') : null;
@@ -1876,10 +1950,10 @@
     async function extractQuestionTextFromImages(images, rawText) {
       if (!images.length) return rawText || '';
       const extracted = await runGeminiAnswerOnly(
-        'Transcribe the exact question or text written inside the image cleanly and accurately. Output ONLY the transcribed question text without commentary.',
+        'Extract ONLY the exact question body inside the image. Do NOT include headers, academic years, semester info, course/lecture/page labels, instructions/notes, or greetings/closing words. Output ONLY the clean question text.',
         [],
         images,
-        rawText ? `Extract the exact question from the image (context: ${rawText}).` : 'Extract the exact question from the image.',
+        rawText ? `Extract only the question body from the image (user note: ${rawText}).` : 'Extract only the question body from the image.',
         () => {}
       );
       return (extracted || rawText || '').trim();
@@ -2006,30 +2080,15 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
       }
     };
 
-    window.syncSequentialApiInputs = () => {
-      const inputs = [1, 2, 3, 4, 5].map(i => document.getElementById(`geminiApiKey${i}`));
-      for (let i = 0; i < inputs.length; i++) {
-        const el = inputs[i];
-        if (!el) continue;
-        if (i === 0) {
-          el.disabled = false;
-        } else {
-          const prevVal = (inputs[i - 1]?.value || '').trim();
-          const prevDisabled = Boolean(inputs[i - 1]?.disabled);
-          const canUnlock = !prevDisabled && prevVal.length > 0;
-          el.disabled = !canUnlock;
-          if (!canUnlock) el.value = '';
-        }
-      }
-    };
-
     function showSettingsModalDirectly() {
       const keys = getConfiguredApiKeys();
       for (let i = 1; i <= 5; i++) {
         const el = document.getElementById(`geminiApiKey${i}`);
-        if (el) el.value = keys[i - 1] || '';
+        if (el) {
+          el.disabled = false;
+          el.value = keys[i - 1] || '';
+        }
       }
-      window.syncSequentialApiInputs();
       document.getElementById('geminiModel').value = state.settings.geminiModel || 'gemini-3.5-flash-lite';
       document.getElementById('settingsModal').classList.add('show');
     }
@@ -2066,7 +2125,7 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
         const keys = [];
         for (let i = 1; i <= 5; i++) {
           const el = document.getElementById(`geminiApiKey${i}`);
-          const val = (el && !el.disabled ? el.value : '').trim();
+          const val = (el?.value || '').trim();
           if (val) keys.push(val);
         }
         state.settings.apiKeys = keys.slice(0, 5);
