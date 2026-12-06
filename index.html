@@ -217,7 +217,7 @@
 </head>
 <body onclick="closeFloatingMenusOnOutside(event)">
 
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar closed" id="sidebar">
     <div class="sidebar-header">
       <span class="brand">Gemini</span>
       <button class="icon-btn" onclick="toggleSidebar()">✕</button>
@@ -445,6 +445,50 @@
     let chatsDocRef = null;
     let firebaseConnected = false;
     let activeCamStream = null;
+
+    function pushNavGuard() {
+      try {
+        history.pushState({ appView: 'chat' }, '', location.href);
+      } catch (_) {}
+    }
+
+    pushNavGuard();
+    window.addEventListener('popstate', () => {
+      pushNavGuard();
+
+      const camOverlay = document.getElementById('camOverlay');
+      if (camOverlay && camOverlay.classList.contains('show')) {
+        stopCameraStream();
+        return;
+      }
+
+      const openModals = ['pinModal', 'imageViewerModal', 'courseModal', 'settingsModal'];
+      for (const mId of openModals) {
+        const mEl = document.getElementById(mId);
+        if (mEl && mEl.classList.contains('show')) {
+          mEl.classList.remove('show');
+          return;
+        }
+      }
+
+      const plusMenu = document.getElementById('plusMenu');
+      if (plusMenu && plusMenu.classList.contains('show')) {
+        plusMenu.classList.remove('show');
+        return;
+      }
+
+      const ctx = document.getElementById('floatingContextMenu');
+      if (ctx && ctx.classList.contains('show')) {
+        hideFloatingContextMenu();
+        return;
+      }
+
+      const sidebar = document.getElementById('sidebar');
+      if (sidebar && !sidebar.classList.contains('closed')) {
+        sidebar.classList.add('closed');
+        return;
+      }
+    });
 
     try {
       if (FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('YOUR_')) {
@@ -1050,6 +1094,7 @@
             } else {
               localStorage.removeItem('fb_ai_active_chat_id');
             }
+            document.getElementById('sidebar').classList.add('closed');
             renderAll();
           }
         );
@@ -1079,6 +1124,7 @@
             localStorage.setItem('fb_ai_chat_mode', 'all');
             state.activeChatId = chat.id;
             localStorage.setItem('fb_ai_active_chat_id', chat.id);
+            document.getElementById('sidebar').classList.add('closed');
             renderAll();
           }
         );
@@ -1109,6 +1155,7 @@
       localStorage.removeItem('fb_ai_active_chat_id');
       state.quickFiles = [];
       document.getElementById('promptInput').value = '';
+      document.getElementById('sidebar').classList.add('closed');
       renderQuickFiles();
       renderAll();
     };
