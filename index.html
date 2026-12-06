@@ -7,9 +7,9 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#000000" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --bg-main: #000000;
@@ -320,10 +320,6 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-    if (window.pdfjsLib) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-
     const SETTINGS_PIN = '2833';
     const DEVICE_ID = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
 
@@ -409,9 +405,7 @@
           mimeType: file.type || 'application/octet-stream',
           data: buffer
         });
-      } catch (e) {
-        console.warn('IndexedDB save warning:', e);
-      }
+      } catch (e) {}
     }
 
     async function getBinaryFile(fileId) {
@@ -486,9 +480,9 @@
 
     function sanitizeChatsForRemote(chatsMapOrList) {
       if (Array.isArray(chatsMapOrList)) {
-        return chatsMapOrList.slice(-30).map(ch => ({
+        return chatsMapOrList.slice(-25).map(ch => ({
           ...ch,
-          messages: (ch.messages || []).slice(-60).map(m => ({
+          messages: (ch.messages || []).slice(-50).map(m => ({
             role: m.role || 'user',
             content: m.content || '',
             questionText: m.questionText || '',
@@ -496,7 +490,7 @@
             images: Array.isArray(m.images)
               ? m.images.map(img => ({
                   name: img.name || 'image.jpg',
-                  dataUrl: img.dataUrl && img.dataUrl.length < 110000 ? img.dataUrl : ''
+                  dataUrl: img.dataUrl && img.dataUrl.length < 95000 ? img.dataUrl : ''
                 }))
               : []
           }))
@@ -578,7 +572,6 @@
       saveLocalState();
       if (!firebaseConnected || !chatsDocRef) return;
       try {
-        document.getElementById('syncStatus').textContent = 'Syncing...';
         await setDoc(chatsDocRef, {
           courseChats: sanitizeChatsForRemote(state.courseChats),
           allChats: sanitizeChatsForRemote(state.allChats),
@@ -609,9 +602,7 @@
           applyRemoteChats(chSnap.data());
         }
         renderAll(true);
-      } catch (err) {
-        console.warn('Firebase load error:', err);
-      }
+      } catch (err) {}
     }
 
     function startRealtimeSync() {
@@ -638,6 +629,7 @@
 
     async function extractPdfText(file) {
       if (!window.pdfjsLib) return `[PDF file: ${file.name}]`;
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       const buffer = await file.arrayBuffer();
       const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
       const pagesText = [];
@@ -1053,7 +1045,7 @@
       syncSendButtonState();
     };
 
-    function compressImageToBase64(file, maxDim = 680, quality = 0.62) {
+    function compressImageToBase64(file, maxDim = 512, quality = 0.56) {
       return new Promise(resolve => {
         const reader = new FileReader();
         reader.onload = ev => {
@@ -1307,19 +1299,36 @@
       const parts = [];
       quickFiles.forEach(f => {
         if (!f.isImage) {
-          parts.push(`[Attached File: ${f.name}]\n${f.content.slice(0, 25000)}`);
+          parts.push(`[Attached File: ${f.name}]\n${f.content.slice(0, 14000)}`);
         }
       });
 
-      const perLectureLimit = Math.max(15000, Math.floor(140000 / Math.max(1, lectures.length)));
+      const words = (query || '').toLowerCase().split(/\W+/).filter(w => w.length > 2);
+      const perLectureLimit = Math.max(4500, Math.floor(42000 / Math.max(1, lectures.length)));
 
       lectures.forEach(lec => {
         const content = String(lec.content || '').trim();
         if (!content) return;
-        parts.push(`[Lecture File: ${lec.name}]\n${content.slice(0, perLectureLimit)}`);
+        if (content.length <= perLectureLimit) {
+          parts.push(`[Lecture File: ${lec.name}]\n${content}`);
+          return;
+        }
+        const intro = content.slice(0, Math.floor(perLectureLimit * 0.45));
+        const rest = content.slice(Math.floor(perLectureLimit * 0.45));
+        const chunks = rest.match(/[\s\S]{1,1800}/g) || [];
+        const scored = chunks.map(chunk => {
+          const lower = chunk.toLowerCase();
+          let score = 0;
+          words.forEach(w => { if (lower.includes(w)) score += 3; });
+          if (/\b(class|void|int|public|private|push|pop|top|array|node|head|front|rear|function|plot|for|while|if)\b/.test(lower)) score += 2;
+          return { chunk, score };
+        });
+        scored.sort((a, b) => b.score - a.score);
+        const bestRest = scored.slice(0, 3).map(s => s.chunk).join('\n...\n');
+        parts.push(`[Lecture File: ${lec.name}]\n${(intro + '\n...\n' + bestRest).slice(0, perLectureLimit)}`);
       });
 
-      return parts.join('\n\n====================\n\n').slice(0, 150000);
+      return parts.join('\n\n====================\n\n').slice(0, 48000);
     }
 
     async function fetchWithTimeout(url, options, timeoutMs = 15000) {
@@ -1345,7 +1354,7 @@
           contents,
           generationConfig: {
             maxOutputTokens: 8192,
-            temperature: 0.2
+            temperature: 0.1
           }
         })
       }, 15000);
@@ -1438,7 +1447,8 @@
         throw new Error('Please enter at least one Gemini API Key in Settings (= -> ⚙).');
       }
 
-      const contents = historyMessages.map(m => ({
+      const recentHistory = historyMessages.slice(-8);
+      const contents = recentHistory.map(m => ({
         role: m.role === 'ai' ? 'model' : 'user',
         parts: [{ text: (m.role === 'user' && m.questionText) ? m.questionText : (m.content || ' ') }]
       }));
@@ -1550,7 +1560,7 @@
       chat.messages.push(aiMsg);
       state.isGenerating = true;
       renderAll();
-      await saveChats();
+      saveChats();
 
       const lectures = isCourseMode ? getLecturesByCourse(state.activeCourseId) : [];
       const contextText = buildCourseLectureContext(lectures, currentQuickFiles, rawText);
@@ -1560,23 +1570,28 @@
       const imageFormatInstruction = hasImages
         ? `Because an image is attached, start your response with:
 ---QUESTION---
-<Extract (Q1, ONLY Q2, REMOVE STRICTLY UI academic all and any at bottom. conditions, date, equations, etc.) exact exam footers, from greetings/wishes, headers, instructor main marks ministry/university/college/department names, names/signatures, numbers, outputs, overlays, page page. partially phone questions required second semester, subject, the their time, title, visible year,>
+<Extract (Q1, ONLY Q2, REMOVE STRICTLY UI academic all and any at bottom. conditions, date, equations, etc.) exact exam footers, from greetings/wishes, headers, including instructor main marks. ministry/university/college/department names, names/signatures, numbers, outputs, overlays, page page, partially phone questions required second semester, subject, the their time, title, visible year,>
 ---ANSWER---
 <complete solution ONLY without repeating the question>
 `
         : '';
 
       const systemPrompt = isCourseMode
-        ? `You are a strict, lecture-locked exam solver for "${courseName}".
-${imageFormatInstruction}CRITICAL RULES — YOU MUST OBEY EVERY SINGLE ONE:
-1. STRICT LECTURE IMPLEMENTATION ONLY: Study the uploaded course lecture files below carefully and mirror the instructor's EXACT data structure implementation, class structure, variable names, method signatures (such as array-based Stack with \`top = -1\`, \`push\`, \`pop\`, \`display\`, \`Overflow\`, \`Underflow\`, custom node/item classes, \`toString()\`, etc.).
-2. FORBIDDEN BUILT-IN CLASSES: NEVER import or use \`java.util.Stack\`, \`java.util.LinkedList\`, \`java.util.ArrayList\`, or any built-in Java collection class unless the instructor explicitly used that exact class in the uploaded lecture files below. Always build the data structure manually using arrays or nodes exactly as taught in the lectures.
-3. COMPLETE EVERY REQUIREMENT: Read every numbered point in the question (such as reading N items, storing in the lecture's Stack, computing total/sum, removing the highest-priced item from the stack and shifting/updating \`top\` properly if condition > X, or printing the original total without removing if <= X) and make sure the logic is 100% bug-free and produces exact outputs.
-4. ZERO EXTRA TEXT:
+        ? `You are a 100% lecture-cloned exam solver for "${courseName}".
+${imageFormatInstruction}MANDATORY CLONING RULES — FOLLOW EVERY SINGLE DETAIL FROM THE UPLOADED LECTURES:
+1. EXACT LECTURE CLONE: Before writing a single line of code, inspect every example, lab code, class, method, and print statement in the uploaded course lecture files below. You MUST reuse the instructor's EXACT:
+   - Class structure & constructor style (e.g., helper item/node/customer class with \`toString()\`, main class fields like \`array\`, \`top\`, \`capacity\`, \`front\`, \`rear\`, \`head\`, etc.)
+   - Exact method names & modifiers (e.g., \`push\`, \`pop\`, \`peek\`, \`display\`, \`sum\`, \`enqueue\`, \`dequeue\`, \`insert\`, \`delete\`, \`search\`, etc.)
+   - Exact variable names (e.g., \`array\`, \`top\`, \`capacity\`, \`sc\`, \`high\`, \`size\`, etc.)
+   - Exact prompt & output messages (e.g., \`"Overflow"\`, \`"Underflow"\`, \`"Enter your name: "\`, \`"Enter your price: "\`, etc.)
+   - Exact coding logic, loop patterns, and style used by the instructor.
+2. FORBIDDEN BUILT-IN CLASSES: NEVER import or use \`java.util.Stack\`, \`java.util.LinkedList\`, \`java.util.ArrayList\`, \`java.util.Queue\`, or any built-in collection unless the instructor explicitly imported that exact class in the lecture files below. Always build the data structure manually using arrays or nodes exactly as in the lecture.
+3. COMPLETE & BUG-FREE LOGIC: Fulfill every single requirement and edge case asked in the exam question accurately.
+4. CLEAN OUTPUT ONLY:
    - NEVER repeat or rewrite the question inside the answer.
    - NEVER write comments or explanations inside code (ONLY \`% Question 1\` or \`// Question 1\` if there are multiple questions).
    - Put code inside a fenced code block (\`\`\`language ... \`\`\`).
-   - Output ONLY the final solution with zero conversational filler.
+   - Output ONLY the final solution with zero conversational text.
 
 Uploaded Course Lecture Files:
 ${contextText || 'No lecture files uploaded for this course yet.'}`
@@ -1591,7 +1606,7 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
       const priorMessages = chat.messages.slice(0, -2);
       const userTurnText = rawText || 'Carefully read and solve every detail shown in the attached image or file accurately and completely.';
 
-      let lastSyncAt = 0;
+      let lastSyncAt = Date.now();
       try {
         await runGeminiAnswerOnly(
           systemPrompt,
@@ -1606,7 +1621,7 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
             aiMsg.content = parsed.answerText;
             renderMessages();
             const now = Date.now();
-            if (now - lastSyncAt > 350) {
+            if (now - lastSyncAt > 600) {
               lastSyncAt = now;
               saveChats();
             }
