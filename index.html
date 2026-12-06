@@ -129,6 +129,70 @@
     .send-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background-color: var(--silver-btn); color: #0b0d10; font-size: 1.1rem; font-weight: 700; cursor: pointer; flex-shrink: 0; transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease; }
     .send-btn.ready { background-color: var(--bright-blue); color: #ffffff; }
     .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .quick-cam-fab {
+      position: fixed;
+      right: 16px;
+      top: 56%;
+      transform: translateY(-50%);
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72);
+      z-index: 110;
+      transition: transform 0.14s ease, background-color 0.14s ease;
+    }
+    .quick-cam-fab:active {
+      transform: translateY(-50%) scale(0.92);
+      background-color: var(--bright-blue);
+      color: #ffffff;
+    }
+    .quick-cam-fab:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .cam-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      z-index: 300;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .cam-overlay.show {
+      display: flex;
+    }
+    .cam-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .cam-shutter-btn {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 4px solid #ffffff;
+      background: rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      z-index: 310;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+    }
+    .cam-shutter-btn:active {
+      background: #ffffff;
+      transform: translateX(-50%) scale(0.92);
+    }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
     .modal-backdrop.show { display: flex; }
     .modal { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; width: 100%; max-width: 540px; padding: 20px; max-height: 85dvh; overflow-y: auto; }
@@ -205,6 +269,13 @@
       </div>
     </div>
 
+    <button type="button" class="quick-cam-fab" id="quickCamFab" onclick="openInstantSnapCamera()" aria-label="Quick Camera">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+        <circle cx="12" cy="13" r="4"></circle>
+      </svg>
+    </button>
+
     <div class="input-wrapper">
       <div class="plus-menu" id="plusMenu" onclick="event.stopPropagation()">
         <button class="plus-menu-item" onclick="triggerUploadFiles()">
@@ -223,6 +294,7 @@
 
       <input type="file" id="quickFileInput" hidden multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json,.csv,.xml" onchange="handleQuickFiles(event)" />
       <input type="file" id="cameraInput" hidden accept="image/*" capture="environment" onchange="handleImageFiles(event, 'Camera')" />
+      <input type="file" id="instantNativeCamInput" hidden accept="image/*" capture="environment" onchange="handleInstantNativePhoto(event)" />
       <input type="file" id="galleryInput" hidden multiple accept="image/*" onchange="handleImageFiles(event, 'Gallery')" />
 
       <div class="attached-preview" id="attachedPreview"></div>
@@ -233,6 +305,11 @@
       </div>
     </div>
   </main>
+
+  <div class="cam-overlay" id="camOverlay">
+    <video class="cam-video" id="camVideo" autoplay playsinline muted></video>
+    <button type="button" class="cam-shutter-btn" onclick="captureAndAutoSend()" aria-label="Snap and Send"></button>
+  </div>
 
   <div class="modal-backdrop" id="pinModal">
     <div class="modal pin-modal">
@@ -367,6 +444,7 @@
     let workspaceDocRef = null;
     let chatsDocRef = null;
     let firebaseConnected = false;
+    let activeCamStream = null;
 
     try {
       if (FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('YOUR_')) {
@@ -376,9 +454,94 @@
         chatsDocRef = doc(db, 'study_ai_workspaces', 'live_chats');
         firebaseConnected = true;
       }
-    } catch (e) {
-      console.warn('Firebase init warning:', e);
+    } catch (e) {}
+
+    function stopCameraStream() {
+      if (activeCamStream) {
+        activeCamStream.getTracks().forEach(t => t.stop());
+        activeCamStream = null;
+      }
+      const overlay = document.getElementById('camOverlay');
+      if (overlay) overlay.classList.remove('show');
     }
+
+    window.openInstantSnapCamera = async () => {
+      if (state.isGenerating) return;
+      hideFloatingContextMenu();
+      const overlay = document.getElementById('camOverlay');
+      const video = document.getElementById('camVideo');
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          activeCamStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+            audio: false
+          });
+          video.srcObject = activeCamStream;
+          overlay.classList.add('show');
+          return;
+        }
+      } catch (_) {}
+      document.getElementById('instantNativeCamInput').click();
+    };
+
+    window.captureAndAutoSend = () => {
+      const video = document.getElementById('camVideo');
+      if (!video || !video.videoWidth) {
+        stopCameraStream();
+        return;
+      }
+      const maxDim = 640;
+      let width = video.videoWidth;
+      let height = video.videoHeight;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+      stopCameraStream();
+
+      state.quickFiles.push({
+        name: `Snap_${Date.now()}.jpg`,
+        content: '[Question Image]',
+        isImage: true,
+        base64: dataUrl.split(',')[1] || '',
+        mimeType: 'image/jpeg',
+        dataUrl
+      });
+      renderQuickFiles();
+      syncSendButtonState();
+      window.sendMessage();
+    };
+
+    window.handleInstantNativePhoto = async e => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      for (const file of files) {
+        const { base64, mimeType, dataUrl } = await compressImageToBase64(file);
+        state.quickFiles.push({
+          name: file.name || `Snap_${Date.now()}.jpg`,
+          content: '[Question Image]',
+          isImage: true,
+          base64,
+          mimeType,
+          dataUrl
+        });
+      }
+      e.target.value = '';
+      renderQuickFiles();
+      syncSendButtonState();
+      window.sendMessage();
+    };
 
     function openFileDb() {
       return new Promise((resolve, reject) => {
@@ -473,9 +636,11 @@
     window.syncSendButtonState = () => {
       const input = document.getElementById('promptInput');
       const sendBtn = document.getElementById('sendBtn');
+      const camFab = document.getElementById('quickCamFab');
       const hasInput = Boolean(input.value.trim()) || state.quickFiles.length > 0;
       sendBtn.disabled = state.isGenerating || !hasInput;
       sendBtn.classList.toggle('ready', hasInput && !state.isGenerating);
+      if (camFab) camFab.disabled = state.isGenerating;
     };
 
     function sanitizeChatsForRemote(chatsMapOrList) {
