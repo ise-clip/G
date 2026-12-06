@@ -1193,7 +1193,7 @@
       if (codeBlocks.length > 1) {
         const proseOnly = text.replace(fenceRegex, '').trim();
         const combinedBody = codeBlocks
-          .map((b, idx) => `Question ${idx + 1}\n${b.body}`)
+          .map((b, idx) => `% Question ${idx + 1}\n${b.body}`)
           .join('\n\n');
         let html = '';
         if (proseOnly) {
@@ -1573,9 +1573,9 @@
       const imageFormatInstruction = hasImages
         ? `Because an image is attached, start your response with:
 ---QUESTION---
-<Extract (Q1, ONLY Q2, REMOVE STRICTLY UI academic all and any at bottom. conditions, date, equations, etc.) exact exam footers, from greetings/wishes, headers, including instructor main marks. ministry/university/college/department names, names/signatures, numbers, overlays, page page, partially phone questions second semester, subject, the their time, title, visible year,>
+<Extract (Q1, ONLY Q2, REMOVE STRICTLY UI academic all and any at bottom. conditions, date, equations, etc.) exact exam footers, from greetings/wishes, headers, instructor main marks ministry/university/college/department names, names/signatures, numbers, outputs, overlays, page page. partially phone questions required second semester, subject, the their time, title, visible year,>
 ---ANSWER---
-<complete solution>
+<complete solution ONLY without repeating the question>
 `
         : '';
 
@@ -1583,14 +1583,18 @@
         ? `You are a high-precision, lecture-aligned exam and problem solver for "${courseName}".
 ${imageFormatInstruction}First carefully read and interpret every word, number, symbol, diagram, code snippet, and attachment/image in the question so you understand the exact intent of the instructor's question (including implied inputs such as input() when a user enters values, loops, conditions, formulas, or formatting).
 Then solve the question strictly using the exact method, steps, formulas, variable conventions, and coding style taught by the instructor in the uploaded course lecture files below so the solution aligns with the instructor's grading style.
+- NEVER repeat or rewrite the question inside the answer.
+- NEVER write any comments or explanations inside code (the only allowed comment is "% Question 1", "% Question 2", etc. to separate multiple questions).
 - Always complete every part of the answer from start to finish without cutting off mid-code or mid-line.
 - If the answer is practical code (MATLAB, Java, C++, Python, etc.), put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
-- Output ONLY the accurate, well-structured solution matching the lecture style without unrequested filler.
+- Output ONLY the direct, accurate solution matching the lecture style with zero filler or explanations.
 
 Uploaded Course Lecture Files:
 ${contextText || 'No lecture files uploaded for this course yet.'}`
         : `You are a sharp, accurate, and comprehensive AI problem solver.
-${imageFormatInstruction}Carefully analyze every detail in the user's text, code, files, and images, understand the exact intent behind the question, and deliver a clear, complete, accurate answer from start to finish.
+${imageFormatInstruction}Carefully analyze every detail in the user's text, code, files, and images, understand the exact intent behind the question, and deliver ONLY the direct, complete, accurate answer from start to finish.
+- NEVER repeat or rewrite the question inside the answer.
+- NEVER write comments or explanations inside code (only "% Question 1", "% Question 2", etc. to separate questions).
 - If the answer is practical code, put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
 
 ${contextText ? `Attached Files:\n${contextText}` : ''}`;
