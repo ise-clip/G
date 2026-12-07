@@ -278,10 +278,6 @@
 
     <div class="input-wrapper">
       <div class="plus-menu" id="plusMenu" onclick="event.stopPropagation()">
-        <button class="plus-menu-item" onclick="triggerUploadFiles()">
-          <span>📄</span>
-          <span>Upload Files</span>
-        </button>
         <button class="plus-menu-item" onclick="triggerTakePhoto()">
           <span>📷</span>
           <span>Take Photo</span>
@@ -292,7 +288,6 @@
         </button>
       </div>
 
-      <input type="file" id="quickFileInput" hidden multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.java,.cpp,.c,.py,.m,.js,.html,.css,.md,.json,.csv,.xml" onchange="handleQuickFiles(event)" />
       <input type="file" id="cameraInput" hidden accept="image/*" capture="environment" onchange="handleImageFiles(event, 'Camera')" />
       <input type="file" id="instantNativeCamInput" hidden accept="image/*" capture="environment" onchange="handleInstantNativePhoto(event)" />
       <input type="file" id="galleryInput" hidden multiple accept="image/*" onchange="handleImageFiles(event, 'Gallery')" />
@@ -308,7 +303,7 @@
 
   <div class="cam-overlay" id="camOverlay">
     <video class="cam-video" id="camVideo" autoplay playsinline muted></video>
-    <button type="button" class="cam-shutter-btn" onclick="captureAndAutoSend()" aria-label="Snap and Send"></button>
+    <button type="button" class="cam-shutter-btn" id="camShutterBtn" onclick="captureAndAutoSend()" aria-label="Snap and Send"></button>
   </div>
 
   <div class="modal-backdrop" id="pinModal">
@@ -445,6 +440,7 @@
     let chatsDocRef = null;
     let firebaseConnected = false;
     let activeCamStream = null;
+    let isOpeningCamera = false;
 
     function pushNavGuard() {
       try {
@@ -501,36 +497,60 @@
     } catch (e) {}
 
     function stopCameraStream() {
+      const video = document.getElementById('camVideo');
+      if (video) {
+        try { video.pause(); } catch (_) {}
+        video.srcObject = null;
+      }
       if (activeCamStream) {
-        activeCamStream.getTracks().forEach(t => t.stop());
+        try {
+          activeCamStream.getTracks().forEach(t => t.stop());
+        } catch (_) {}
         activeCamStream = null;
       }
+      isOpeningCamera = false;
       const overlay = document.getElementById('camOverlay');
       if (overlay) overlay.classList.remove('show');
     }
 
     window.openInstantSnapCamera = async () => {
-      if (state.isGenerating) return;
+      if (state.isGenerating || isOpeningCamera) return;
+      isOpeningCamera = true;
       hideFloatingContextMenu();
+      stopCameraStream();
+      isOpeningCamera = true;
+
       const overlay = document.getElementById('camOverlay');
       const video = document.getElementById('camVideo');
+
       try {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          activeCamStream = await navigator.mediaDevices.getUserMedia({
+          const stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
             audio: false
           });
-          video.srcObject = activeCamStream;
+          activeCamStream = stream;
+          video.srcObject = stream;
           overlay.classList.add('show');
+          try { await video.play(); } catch (_) {}
+          isOpeningCamera = false;
           return;
         }
-      } catch (_) {}
-      document.getElementById('instantNativeCamInput').click();
+      } catch (_) {
+        stopCameraStream();
+      }
+
+      isOpeningCamera = false;
+      const nativeCam = document.getElementById('instantNativeCamInput');
+      if (nativeCam) {
+        nativeCam.value = '';
+        nativeCam.click();
+      }
     };
 
     window.captureAndAutoSend = () => {
       const video = document.getElementById('camVideo');
-      if (!video || !video.videoWidth) {
+      if (!video || !video.videoWidth || !video.videoHeight) {
         stopCameraStream();
         return;
       }
@@ -552,6 +572,7 @@
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, 0, 0, width, height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+
       stopCameraStream();
 
       state.quickFiles.push({
@@ -569,6 +590,7 @@
 
     window.handleInstantNativePhoto = async e => {
       const files = Array.from(e.target.files || []);
+      e.target.value = '';
       if (!files.length) return;
       for (const file of files) {
         const { base64, mimeType, dataUrl } = await compressImageToBase64(file);
@@ -581,7 +603,6 @@
           dataUrl
         });
       }
-      e.target.value = '';
       renderQuickFiles();
       syncSendButtonState();
       window.sendMessage();
@@ -915,9 +936,23 @@
       hideFloatingContextMenu();
     };
 
-    window.triggerUploadFiles = () => { closeFloatingMenusOnOutside(); document.getElementById('quickFileInput').click(); };
-    window.triggerTakePhoto = () => { closeFloatingMenusOnOutside(); document.getElementById('cameraInput').click(); };
-    window.triggerGallery = () => { closeFloatingMenusOnOutside(); document.getElementById('galleryInput').click(); };
+    window.triggerTakePhoto = () => {
+      closeFloatingMenusOnOutside();
+      const cam = document.getElementById('cameraInput');
+      if (cam) {
+        cam.value = '';
+        cam.click();
+      }
+    };
+
+    window.triggerGallery = () => {
+      closeFloatingMenusOnOutside();
+      const gal = document.getElementById('galleryInput');
+      if (gal) {
+        gal.value = '';
+        gal.click();
+      }
+    };
 
     function openFloatingContextMenu(target, primaryLabel, secondaryLabel, x, y) {
       state.contextTarget = target;
@@ -1233,28 +1268,6 @@
         btn.disabled = false;
         btn.textContent = prevText;
       }
-    };
-
-    window.handleQuickFiles = async e => {
-      for (const file of Array.from(e.target.files)) {
-        if (file.type && file.type.startsWith('image/')) {
-          const { base64, mimeType, dataUrl } = await compressImageToBase64(file);
-          state.quickFiles.push({
-            name: file.name,
-            content: `[Question Image: ${file.name}]`,
-            isImage: true,
-            base64,
-            mimeType,
-            dataUrl
-          });
-        } else {
-          const text = await extractAnyFileText(file);
-          state.quickFiles.push({ name: file.name, content: text, isImage: false });
-        }
-      }
-      e.target.value = '';
-      renderQuickFiles();
-      syncSendButtonState();
     };
 
     function compressImageToBase64(file, maxDim = 512, quality = 0.56) {
