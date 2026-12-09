@@ -196,10 +196,9 @@
     .site-lock-overlay {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at 50% 45%, #111827 0%, #000000 75%);
+      background: #000000;
       z-index: 250;
       display: none;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       user-select: none;
@@ -208,21 +207,11 @@
     .site-lock-overlay.show {
       display: flex;
     }
-    .big-padlock-btn {
-      width: 150px;
-      height: 150px;
-      border-radius: 50%;
-      background: rgba(30, 31, 34, 0.9);
-      border: 2px solid rgba(255, 255, 255, 0.14);
-      color: var(--text-main);
+    .pure-padlock-icon {
+      color: #e6e7e9;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
-      cursor: pointer;
-    }
-    .big-padlock-btn:active {
-      transform: scale(0.96);
     }
     .power-toggle-row {
       display: flex;
@@ -297,11 +286,11 @@
 <body onclick="closeFloatingMenusOnOutside(event)">
 
   <div class="site-lock-overlay" id="siteLockOverlay">
-    <div class="big-padlock-btn" id="bigPadlockBtn" aria-label="Locked">
-      <svg width="78" height="78" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <div class="pure-padlock-icon" id="purePadlockIcon" aria-label="Locked">
+      <svg width="110" height="110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
         <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-        <circle cx="12" cy="16" r="1.4" fill="currentColor"></circle>
+        <circle cx="12" cy="16.5" r="1.5" fill="currentColor"></circle>
       </svg>
     </div>
   </div>
@@ -546,6 +535,10 @@
     let activeCamStream = null;
     let isOpeningCamera = false;
 
+    function canAccessApp() {
+      return state.siteEnabled || state.isAdmin;
+    }
+
     function updateAdminUi() {
       const addCourseBtn = document.getElementById('addCourseBtn');
       const uploadControls = document.getElementById('courseUploadControls');
@@ -569,7 +562,7 @@
     function applySiteLockUi() {
       const lockOverlay = document.getElementById('siteLockOverlay');
       if (!lockOverlay) return;
-      if (state.siteEnabled) {
+      if (canAccessApp()) {
         lockOverlay.classList.remove('show');
       } else {
         stopCameraStream();
@@ -579,7 +572,7 @@
     }
 
     (function bindPadlockUnlockGesture() {
-      const padlock = document.getElementById('bigPadlockBtn');
+      const padlock = document.getElementById('purePadlockIcon');
       if (!padlock) return;
       let holdTimer = null;
       let tapCount = 0;
@@ -614,7 +607,7 @@
     window.handleSiteToggleChange = async el => {
       state.siteEnabled = Boolean(el.checked);
       const lbl = document.getElementById('siteStatusLabel');
-      if (lbl) lbl.textContent = state.siteEnabled ? 'ON (Active)' : 'OFF (Locked)';
+      if (lbl) lbl.textContent = state.siteEnabled ? 'ON (Active for Everyone)' : 'OFF (Locked for Users)';
       applySiteLockUi();
       await saveWorkspace();
     };
@@ -691,7 +684,7 @@
     }
 
     window.openInstantSnapCamera = async () => {
-      if (!state.siteEnabled || state.isGenerating || isOpeningCamera) return;
+      if (!canAccessApp() || state.isGenerating || isOpeningCamera) return;
       isOpeningCamera = true;
       hideFloatingContextMenu();
       stopCameraStream();
@@ -1936,7 +1929,7 @@
     }
 
     window.sendMessage = async () => {
-      if (!state.siteEnabled || state.isGenerating) return;
+      if (!canAccessApp() || state.isGenerating) return;
       const input = document.getElementById('promptInput');
       const rawText = input.value.trim();
       if (!rawText && state.quickFiles.length === 0) return;
@@ -2084,7 +2077,7 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
       const toggle = document.getElementById('siteEnabledToggle');
       const lbl = document.getElementById('siteStatusLabel');
       if (toggle) toggle.checked = state.siteEnabled;
-      if (lbl) lbl.textContent = state.siteEnabled ? 'ON (Active)' : 'OFF (Locked)';
+      if (lbl) lbl.textContent = state.siteEnabled ? 'ON (Active for Everyone)' : 'OFF (Locked for Users)';
 
       const keys = getConfiguredApiKeys();
       for (let i = 1; i <= 5; i++) {
@@ -2159,9 +2152,3 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
   </script>
 </body>
 </html>
-
-
-
-
-
-
