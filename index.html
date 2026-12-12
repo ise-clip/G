@@ -76,12 +76,37 @@
     .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-shrink: 0; }
     .status-text { font-size: 0.75rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .main { flex: 1; width: 100%; height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
-    .topbar { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+    .topbar { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; gap: 8px; }
+    .topbar-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .group-copy-bar { display: none; align-items: center; gap: 5px; flex-shrink: 0; }
+    .group-copy-bar.show { display: flex; }
+    .group-copy-btn {
+      background: rgba(30, 31, 34, 0.92);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 6px 10px;
+      border-radius: 16px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .group-copy-btn.has-data {
+      border-color: rgba(43, 130, 246, 0.55);
+      color: #a8c7fa;
+    }
+    .group-copy-btn:active {
+      background: var(--bright-blue);
+      border-color: var(--bright-blue);
+      color: #ffffff;
+    }
     .course-pill {
       background: rgba(30, 31, 34, 0.88); border: 1px solid var(--border-color);
-      padding: 6px 14px; border-radius: 20px; font-size: 0.85rem;
-      display: flex; align-items: center; gap: 8px; cursor: pointer;
+      padding: 6px 12px; border-radius: 20px; font-size: 0.84rem;
+      display: flex; align-items: center; gap: 6px; cursor: pointer; min-width: 0;
     }
+    #activeCourseName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 115px; }
     .messages { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 14px 10%; display: flex; flex-direction: column; gap: 16px; }
     @media (max-width: 768px) { .messages { padding: 12px 14px; } }
     .empty-state { margin: auto; text-align: center; color: var(--text-muted); max-width: 430px; }
@@ -175,23 +200,43 @@
       height: 100%;
       object-fit: cover;
     }
+    .cam-close-btn {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(0, 0, 0, 0.55);
+      color: #ffffff;
+      font-size: 1.15rem;
+      cursor: pointer;
+      z-index: 315;
+    }
     .cam-shutter-btn {
       position: fixed;
-      bottom: 36px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 74px;
-      height: 74px;
+      right: 16px;
+      top: 56%;
+      transform: translateY(-50%);
+      width: 54px;
+      height: 54px;
       border-radius: 50%;
-      border: 4px solid #ffffff;
-      background: rgba(255, 255, 255, 0.28);
+      border: 3px solid #ffffff;
+      background: var(--bright-blue);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
       z-index: 310;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.75);
+      transition: transform 0.12s ease, background-color 0.12s ease;
     }
     .cam-shutter-btn:active {
       background: #ffffff;
-      transform: translateX(-50%) scale(0.92);
+      color: #000000;
+      transform: translateY(-50%) scale(0.9);
     }
     .site-lock-overlay {
       position: fixed;
@@ -333,10 +378,16 @@
   <main class="main">
     <header class="topbar">
       <button class="icon-btn" onclick="toggleSidebar()">=</button>
-      <div class="course-pill" onclick="openCourseManager()">
-        <span id="activeCourseName">Image Processing</span>
-        <span class="badge" id="activeLectureCount">0 files</span>
-        <span>📂</span>
+      <div class="topbar-right">
+        <div class="group-copy-bar" id="groupCopyBar">
+          <button type="button" class="group-copy-btn" id="copyGroupABtn" onclick="copyGroupAnswer('A', this)">Copy G-A</button>
+          <button type="button" class="group-copy-btn" id="copyGroupBBtn" onclick="copyGroupAnswer('B', this)">Copy G-B</button>
+        </div>
+        <div class="course-pill" onclick="openCourseManager()">
+          <span id="activeCourseName">Image Processing</span>
+          <span class="badge" id="activeLectureCount">0 files</span>
+          <span>📂</span>
+        </div>
       </div>
     </header>
 
@@ -380,8 +431,13 @@
   </main>
 
   <div class="cam-overlay" id="camOverlay">
+    <button type="button" class="cam-close-btn" onclick="closeCamOverlay()" aria-label="Close Camera">✕</button>
     <video class="cam-video" id="camVideo" autoplay playsinline muted></video>
-    <button type="button" class="cam-shutter-btn" id="camShutterBtn" onclick="captureAndAutoSend()" aria-label="Snap and Send"></button>
+    <button type="button" class="cam-shutter-btn" id="camShutterBtn" onclick="captureAndAutoSend()" aria-label="Snap and Send">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="8"></circle>
+      </svg>
+    </button>
   </div>
 
   <div class="modal-backdrop" id="pinModal">
@@ -519,6 +575,7 @@
       quickFiles: [],
       isGenerating: false,
       contextTarget: null,
+      groupAnswers: { A: '', B: '' },
       isAdmin: localStorage.getItem('fb_ai_is_admin') === 'true',
       siteEnabled: localStorage.getItem('fb_ai_site_enabled') !== 'false',
       settings: {
@@ -534,6 +591,79 @@
     let firebaseConnected = false;
     let activeCamStream = null;
     let isOpeningCamera = false;
+
+    function extractGroupAnswersFromText(rawText) {
+      const text = String(rawText || '');
+      const result = { A: '', B: '' };
+
+      const groupRegex = /(?:^|\n)\s*(?:#{1,4}\s*|\*\*)?\s*Group\s*[\(\[]?\s*([AB])\s*[\)\]]?\s*[:\-]?\s*(?:\*\*)?\s*\n?([\s\S]*?)(?=(?:\n\s*(?:#{1,4}\s*|\*\*)?\s*Group\s*[\(\[]?\s*[AB]\s*[\)\]]?\s*[:\-]?)|$)/gi;
+      let match;
+      while ((match = groupRegex.exec(text)) !== null) {
+        const grp = (match[1] || '').toUpperCase();
+        const body = (match[2] || '').trim();
+        if ((grp === 'A' || grp === 'B') && body) {
+          const codeMatch = body.match(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/);
+          result[grp] = codeMatch ? codeMatch[1].trim() : body;
+        }
+      }
+
+      if (!result.A && !result.B) {
+        if (/\bGroup\s*[\(\[]?\s*A\s*[\)\]]?/i.test(text)) {
+          const codeMatch = text.match(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/);
+          result.A = codeMatch ? codeMatch[1].trim() : text.trim();
+        } else if (/\bGroup\s*[\(\[]?\s*B\s*[\)\]]?/i.test(text)) {
+          const codeMatch = text.match(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/);
+          result.B = codeMatch ? codeMatch[1].trim() : text.trim();
+        }
+      }
+
+      return result;
+    }
+
+    function syncGroupCopyButtons() {
+      const chat = getActiveChat();
+      let foundA = '';
+      let foundB = '';
+
+      if (chat && Array.isArray(chat.messages)) {
+        for (let i = chat.messages.length - 1; i >= 0; i--) {
+          const m = chat.messages[i];
+          if (m.role === 'ai' && m.content) {
+            const extracted = extractGroupAnswersFromText(m.content);
+            if (!foundA && extracted.A) foundA = extracted.A;
+            if (!foundB && extracted.B) foundB = extracted.B;
+            if (foundA && foundB) break;
+          }
+        }
+      }
+
+      state.groupAnswers = { A: foundA, B: foundB };
+
+      const bar = document.getElementById('groupCopyBar');
+      const btnA = document.getElementById('copyGroupABtn');
+      const btnB = document.getElementById('copyGroupBBtn');
+      if (!bar || !btnA || !btnB) return;
+
+      if (foundA || foundB) {
+        bar.classList.add('show');
+        btnA.style.display = foundA ? 'inline-block' : 'none';
+        btnB.style.display = foundB ? 'inline-block' : 'none';
+        btnA.classList.toggle('has-data', Boolean(foundA));
+        btnB.classList.toggle('has-data', Boolean(foundB));
+      } else {
+        bar.classList.remove('show');
+      }
+    }
+
+    window.copyGroupAnswer = (groupLetter, btn) => {
+      const val = state.groupAnswers[groupLetter] || '';
+      if (!val) return;
+      navigator.clipboard.writeText(val).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = prev; }, 1300);
+      });
+    };
 
     function canAccessApp() {
       return state.siteEnabled || state.isAdmin;
@@ -682,6 +812,10 @@
       const overlay = document.getElementById('camOverlay');
       if (overlay) overlay.classList.remove('show');
     }
+
+    window.closeCamOverlay = () => {
+      stopCameraStream();
+    };
 
     window.openInstantSnapCamera = async () => {
       if (!canAccessApp() || state.isGenerating || isOpeningCamera) return;
@@ -1365,6 +1499,7 @@
       }
 
       renderMessages();
+      syncGroupCopyButtons();
       syncSendButtonState();
     }
 
@@ -2012,24 +2147,27 @@
         ? `You are a 100% lecture-cloned exam solver for "${courseName}".
 ${imageFormatInstruction}MANDATORY CLONING RULES — FOLLOW EVERY SINGLE DETAIL FROM THE UPLOADED LECTURES:
 1. EXACT LECTURE CLONE: Before writing a single line of code, inspect every example, lab code, class, method, and print statement in the uploaded course lecture files below. You MUST reuse the instructor's EXACT:
-   - Class structure & constructor style (e.g., helper item/node/customer class with \`toString()\`, main class fields like \`array\`, \`top\`, \`capacity\`, \`front\`, \`rear\`, \`head\`, etc.)
-   - Exact method names & modifiers (e.g., \`push\`, \`pop\`, \`peek\`, \`display\`, \`sum\`, \`enqueue\`, \`dequeue\`, \`insert\`, \`delete\`, \`search\`, etc.)
-   - Exact variable names (e.g., \`array\`, \`top\`, \`capacity\`, \`sc\`, \`high\`, \`size\`, etc.)
-   - Exact prompt & output messages (e.g., \`"Overflow"\`, \`"Underflow"\`, \`"Enter your name: "\`, \`"Enter your price: "\`, etc.)
-   - Exact coding logic, loop patterns, and style used by the instructor.
+  - Class structure & constructor style (e.g., helper item/node/customer class with \`toString()\`, main class fields like \`array\`, \`top\`, \`capacity\`, \`front\`, \`rear\`, \`head\`, etc.)
+  - Exact method names & modifiers (e.g., \`push\`, \`pop\`, \`peek\`, \`display\`, \`sum\`, \`enqueue\`, \`dequeue\`, \`insert\`, \`delete\`, \`search\`, etc.)
+  - Exact variable names (e.g., \`array\`, \`top\`, \`capacity\`, \`sc\`, \`high\`, \`size\`, etc.)
+  - Exact prompt & output messages (e.g., \`"Overflow"\`, \`"Underflow"\`, \`"Enter your name: "\`, \`"Enter your price: "\`, etc.)
+  - Exact coding logic, loop patterns, and style used by the instructor.
 2. FORBIDDEN BUILT-IN CLASSES: NEVER import or use \`java.util.Stack\`, \`java.util.LinkedList\`, \`java.util.ArrayList\`, \`java.util.Queue\`, or any built-in collection unless the instructor explicitly imported that exact class in the lecture files below. Always build the data structure manually using arrays or nodes exactly as in the lecture.
-3. COMPLETE & BUG-FREE LOGIC: Fulfill every single requirement and edge case asked in the exam question accurately.
-4. CLEAN OUTPUT ONLY:
-   - NEVER repeat or rewrite the question inside the answer.
-   - NEVER write comments or explanations inside code (ONLY \`% Question 1\` or \`// Question 1\` if there are multiple questions).
-   - Put code inside a fenced code block (\`\`\`language ... \`\`\`).
-   - Output ONLY the final solution with zero conversational text.
+3. GROUP A / GROUP B DETECTION:
+  - If the exam question specifies "Group (A)" or "Group (B)" (or contains both Group A and Group B), clearly label each solution section with a heading \`Group (A)\` and/or \`Group (B)\` right above its fenced code block so each group's code can be copied independently.
+4. COMPLETE & BUG-FREE LOGIC: Fulfill every single requirement and edge case asked in the exam question accurately.
+5. CLEAN OUTPUT ONLY:
+  - NEVER repeat or rewrite the question inside the answer.
+  - NEVER write comments or explanations inside code (ONLY \`% Question 1\` or \`// Question 1\` if there are multiple questions).
+  - Put code inside a fenced code block (\`\`\`language ... \`\`\`).
+  - Output ONLY the final solution with zero conversational text.
 
 Uploaded Course Lecture Files:
 ${contextText || 'No lecture files uploaded for this course yet.'}`
         : `You are a sharp, accurate, and comprehensive AI problem solver.
 ${imageFormatInstruction}Carefully analyze every detail in the user's text, code, files, and images, understand the exact intent behind the question, and deliver ONLY the direct, complete, accurate answer from start to finish.
 - NEVER repeat or rewrite the question inside the answer.
+- If the exam contains "Group (A)" or "Group (B)", label each section clearly as \`Group (A)\` and/or \`Group (B)\`.
 - NEVER write comments or explanations inside code (only "% Question 1", "% Question 2", etc. to separate questions).
 - If the answer is practical code, put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
 
@@ -2052,6 +2190,7 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
             }
             aiMsg.content = parsed.answerText;
             renderMessages();
+            syncGroupCopyButtons();
             const now = Date.now();
             if (now - lastSyncAt > 600) {
               lastSyncAt = now;
