@@ -76,37 +76,71 @@
     .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-shrink: 0; }
     .status-text { font-size: 0.75rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .main { flex: 1; width: 100%; height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
-    .topbar { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; gap: 8px; }
-    .topbar-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
-    .group-copy-bar { display: none; align-items: center; gap: 5px; flex-shrink: 0; }
-    .group-copy-bar.show { display: flex; }
-    .group-copy-btn {
-      background: rgba(30, 31, 34, 0.92);
-      color: var(--text-main);
-      border: 1px solid var(--border-color);
-      padding: 6px 10px;
-      border-radius: 16px;
-      font-size: 0.76rem;
+    .topbar { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; gap: 6px; }
+    .topbar-right { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: nowrap; }
+    .clear-chat-btn {
+      display: none;
+      background: rgba(255, 138, 149, 0.14);
+      color: #ff8a95;
+      border: 1px solid rgba(255, 138, 149, 0.35);
+      padding: 6px 9px;
+      border-radius: 18px;
+      font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
     }
-    .group-copy-btn.has-data {
-      border-color: rgba(43, 130, 246, 0.55);
+    .clear-chat-btn.show { display: inline-block; }
+    .clear-chat-btn:active {
+      background: #d93025;
+      color: #ffffff;
+      border-color: #d93025;
+    }
+    .group-copy-bar { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .group-chip {
+      display: none;
+      align-items: center;
+      background: rgba(30, 31, 34, 0.94);
+      border: 1px solid rgba(43, 130, 246, 0.55);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .group-chip.show { display: inline-flex; }
+    .group-copy-btn {
+      background: transparent;
       color: #a8c7fa;
+      border: none;
+      padding: 6px 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
     }
     .group-copy-btn:active {
       background: var(--bright-blue);
-      border-color: var(--bright-blue);
+      color: #ffffff;
+    }
+    .group-del-btn {
+      background: rgba(255, 138, 149, 0.14);
+      color: #ff8a95;
+      border: none;
+      border-left: 1px solid var(--border-color);
+      padding: 6px 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .group-del-btn:active {
+      background: #d93025;
       color: #ffffff;
     }
     .course-pill {
       background: rgba(30, 31, 34, 0.88); border: 1px solid var(--border-color);
-      padding: 6px 12px; border-radius: 20px; font-size: 0.84rem;
-      display: flex; align-items: center; gap: 6px; cursor: pointer; min-width: 0;
+      padding: 6px 10px; border-radius: 20px; font-size: 0.82rem;
+      display: flex; align-items: center; gap: 5px; cursor: pointer; min-width: 0;
     }
-    #activeCourseName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 115px; }
+    #activeCourseName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 95px; }
     .messages { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 14px 10%; display: flex; flex-direction: column; gap: 16px; }
     @media (max-width: 768px) { .messages { padding: 12px 14px; } }
     .empty-state { margin: auto; text-align: center; color: var(--text-muted); max-width: 430px; }
@@ -379,9 +413,16 @@
     <header class="topbar">
       <button class="icon-btn" onclick="toggleSidebar()">=</button>
       <div class="topbar-right">
-        <div class="group-copy-bar" id="groupCopyBar">
-          <button type="button" class="group-copy-btn" id="copyGroupABtn" onclick="copyGroupAnswer('A', this)">Copy G-A</button>
-          <button type="button" class="group-copy-btn" id="copyGroupBBtn" onclick="copyGroupAnswer('B', this)">Copy G-B</button>
+        <button type="button" class="clear-chat-btn" id="clearChatBtn" onclick="clearCurrentChatMessages()">Clear Chat</button>
+        <div class="group-copy-bar">
+          <div class="group-chip" id="groupAChip">
+            <button type="button" class="group-copy-btn" id="copyGroupABtn" onclick="copyGroupAnswer('A', this)">G-A</button>
+            <button type="button" class="group-del-btn" id="delGroupABtn" onclick="deleteGroupAnswer('A')" title="Delete G-A">✕</button>
+          </div>
+          <div class="group-chip" id="groupBChip">
+            <button type="button" class="group-copy-btn" id="copyGroupBBtn" onclick="copyGroupAnswer('B', this)">G-B</button>
+            <button type="button" class="group-del-btn" id="delGroupBBtn" onclick="deleteGroupAnswer('B')" title="Delete G-B">✕</button>
+          </div>
         </div>
         <div class="course-pill" onclick="openCourseManager()">
           <span id="activeCourseName">Image Processing</span>
@@ -564,6 +605,8 @@
       ? savedSettings.apiKeys.slice(0, 5)
       : (savedSettings.apiKey ? [savedSettings.apiKey] : []);
 
+    const savedGroupSlots = JSON.parse(localStorage.getItem('fb_ai_group_slots')) || { A: '', B: '' };
+
     let state = {
       courses: JSON.parse(localStorage.getItem('fb_ai_courses')) || DEFAULT_COURSES,
       activeCourseId: localStorage.getItem('fb_ai_active_course') || 'c1',
@@ -575,7 +618,7 @@
       quickFiles: [],
       isGenerating: false,
       contextTarget: null,
-      groupAnswers: { A: '', B: '' },
+      groupSlots: { A: savedGroupSlots.A || '', B: savedGroupSlots.B || '' },
       isAdmin: localStorage.getItem('fb_ai_is_admin') === 'true',
       siteEnabled: localStorage.getItem('fb_ai_site_enabled') !== 'false',
       settings: {
@@ -621,48 +664,56 @@
     }
 
     function syncGroupCopyButtons() {
-      const chat = getActiveChat();
-      let foundA = '';
-      let foundB = '';
+      const chipA = document.getElementById('groupAChip');
+      const chipB = document.getElementById('groupBChip');
+      const delA = document.getElementById('delGroupABtn');
+      const delB = document.getElementById('delGroupBBtn');
+      if (!chipA || !chipB) return;
 
-      if (chat && Array.isArray(chat.messages)) {
-        for (let i = chat.messages.length - 1; i >= 0; i--) {
-          const m = chat.messages[i];
-          if (m.role === 'ai' && m.content) {
-            const extracted = extractGroupAnswersFromText(m.content);
-            if (!foundA && extracted.A) foundA = extracted.A;
-            if (!foundB && extracted.B) foundB = extracted.B;
-            if (foundA && foundB) break;
-          }
-        }
-      }
+      const hasA = Boolean(state.groupSlots.A && state.groupSlots.A.trim());
+      const hasB = Boolean(state.groupSlots.B && state.groupSlots.B.trim());
 
-      state.groupAnswers = { A: foundA, B: foundB };
-
-      const bar = document.getElementById('groupCopyBar');
-      const btnA = document.getElementById('copyGroupABtn');
-      const btnB = document.getElementById('copyGroupBBtn');
-      if (!bar || !btnA || !btnB) return;
-
-      if (foundA || foundB) {
-        bar.classList.add('show');
-        btnA.style.display = foundA ? 'inline-block' : 'none';
-        btnB.style.display = foundB ? 'inline-block' : 'none';
-        btnA.classList.toggle('has-data', Boolean(foundA));
-        btnB.classList.toggle('has-data', Boolean(foundB));
-      } else {
-        bar.classList.remove('show');
-      }
+      chipA.classList.toggle('show', hasA);
+      chipB.classList.toggle('show', hasB);
+      if (delA) delA.style.display = state.isAdmin ? 'inline-block' : 'none';
+      if (delB) delB.style.display = state.isAdmin ? 'inline-block' : 'none';
     }
 
+    function syncClearChatButton() {
+      const clearBtn = document.getElementById('clearChatBtn');
+      if (!clearBtn) return;
+      const chat = getActiveChat();
+      const hasMessages = Boolean(chat && Array.isArray(chat.messages) && chat.messages.length > 0);
+      clearBtn.classList.toggle('show', state.isAdmin && hasMessages);
+    }
+
+    window.clearCurrentChatMessages = async () => {
+      if (!state.isAdmin || state.isGenerating) return;
+      const chat = getActiveChat();
+      if (!chat || !Array.isArray(chat.messages) || chat.messages.length === 0) return;
+      if (!confirm('Clear all messages in this chat? Your course, files, and chat title will remain.')) return;
+      chat.messages = [];
+      state.quickFiles = [];
+      renderQuickFiles();
+      await saveChats();
+      renderAll();
+    };
+
     window.copyGroupAnswer = (groupLetter, btn) => {
-      const val = state.groupAnswers[groupLetter] || '';
+      const val = state.groupSlots[groupLetter] || '';
       if (!val) return;
       navigator.clipboard.writeText(val).then(() => {
         const prev = btn.textContent;
         btn.textContent = 'Copied';
         setTimeout(() => { btn.textContent = prev; }, 1300);
       });
+    };
+
+    window.deleteGroupAnswer = async groupLetter => {
+      if (!state.isAdmin) return;
+      state.groupSlots[groupLetter] = '';
+      syncGroupCopyButtons();
+      await saveWorkspace();
     };
 
     function canAccessApp() {
@@ -680,6 +731,8 @@
           ? 'Upload any file (PDF, Word, PowerPoint, text, code, or image) for this course. Tap Download or long-press any file to Delete.'
           : 'Tap Download next to any file to save it to your device.';
       }
+      syncGroupCopyButtons();
+      syncClearChatButton();
     }
 
     window.lockAdminSession = () => {
@@ -1047,6 +1100,7 @@
         localStorage.setItem('fb_ai_chat_mode', state.chatMode);
         localStorage.setItem('fb_ai_site_enabled', String(state.siteEnabled));
         localStorage.setItem('fb_ai_is_admin', String(state.isAdmin));
+        localStorage.setItem('fb_ai_group_slots', JSON.stringify(state.groupSlots));
         if (state.activeChatId) {
           localStorage.setItem('fb_ai_active_chat_id', state.activeChatId);
         }
@@ -1059,6 +1113,12 @@
       if (typeof remote.siteEnabled === 'boolean') {
         state.siteEnabled = remote.siteEnabled;
         applySiteLockUi();
+      }
+      if (remote.groupSlots && typeof remote.groupSlots === 'object') {
+        state.groupSlots = {
+          A: typeof remote.groupSlots.A === 'string' ? remote.groupSlots.A : state.groupSlots.A,
+          B: typeof remote.groupSlots.B === 'string' ? remote.groupSlots.B : state.groupSlots.B
+        };
       }
       if (Array.isArray(remote.courses) && remote.courses.length) {
         state.courses = remote.courses;
@@ -1097,6 +1157,7 @@
         document.getElementById('syncStatus').textContent = 'Saving...';
         await setDoc(workspaceDocRef, {
           siteEnabled: state.siteEnabled,
+          groupSlots: state.groupSlots,
           courses: state.courses,
           lectures: state.lectures,
           settings: state.settings,
@@ -1500,6 +1561,7 @@
 
       renderMessages();
       syncGroupCopyButtons();
+      syncClearChatButton();
       syncSendButtonState();
     }
 
@@ -2189,6 +2251,9 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
               userMsg.questionText = parsed.questionText;
             }
             aiMsg.content = parsed.answerText;
+            const extracted = extractGroupAnswersFromText(aiMsg.content);
+            if (extracted.A) state.groupSlots.A = extracted.A;
+            if (extracted.B) state.groupSlots.B = extracted.B;
             renderMessages();
             syncGroupCopyButtons();
             const now = Date.now();
@@ -2203,7 +2268,10 @@ ${contextText ? `Attached Files:\n${contextText}` : ''}`;
       } finally {
         aiMsg.loading = false;
         state.isGenerating = false;
-        await saveChats();
+        const extractedFinal = extractGroupAnswersFromText(aiMsg.content);
+        if (extractedFinal.A) state.groupSlots.A = extractedFinal.A;
+        if (extractedFinal.B) state.groupSlots.B = extractedFinal.B;
+        await Promise.all([saveChats(), saveWorkspace()]);
         renderAll();
       }
     };
