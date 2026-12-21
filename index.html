@@ -666,8 +666,8 @@
       padlock.addEventListener('click', () => {
         tapCount++;
         clearTimeout(tapResetTimer);
-        tapResetTimer = setTimeout(() => { tapCount = 0; }, 900);
-        if (tapCount >= 3) {
+        tapResetTimer = setTimeout(() => { tapCount = 0; }, 1200);
+        if (tapCount >= 10) {
           tapCount = 0;
           window.openSettings();
         }
