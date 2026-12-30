@@ -102,6 +102,13 @@
       padding: 6px 12px; border-radius: 20px; font-size: 0.84rem;
       display: flex; align-items: center; gap: 7px; cursor: pointer; min-width: 0;
     }
+    .new-chat-title-text {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text-main);
+      padding: 4px 6px;
+      white-space: nowrap;
+    }
     #activeCourseName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 145px; }
     .messages { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 14px 10%; display: flex; flex-direction: column; gap: 16px; }
     @media (max-width: 768px) { .messages { padding: 12px 14px; } }
@@ -465,7 +472,8 @@
       <button class="icon-btn" onclick="toggleSidebar()">=</button>
       <div class="topbar-right">
         <button type="button" class="clear-chat-btn" id="clearChatBtn" onclick="clearCurrentChatMessages()">Clear Chat</button>
-        <div class="course-pill" onclick="openCourseManager()">
+        <span class="new-chat-title-text" id="newChatTitleText">New chat</span>
+        <div class="course-pill" id="coursePill" style="display:none;" onclick="openCourseManager()">
           <span id="activeCourseName">Image Processing</span>
           <span class="badge" id="activeLectureCount">0 files</span>
           <span>📂</span>
@@ -669,8 +677,8 @@
       courseChats: JSON.parse(localStorage.getItem('fb_ai_course_chats')) || {},
       allChats: JSON.parse(localStorage.getItem('fb_ai_all_chats')) || [],
       lectures: JSON.parse(localStorage.getItem('fb_ai_lectures')) || [],
-      chatMode: localStorage.getItem('fb_ai_chat_mode') || 'course',
-      activeChatId: localStorage.getItem('fb_ai_active_chat_id') || null,
+      chatMode: 'all',
+      activeChatId: null,
       quickFiles: [],
       isGenerating: false,
       contextTarget: null,
@@ -1611,11 +1619,20 @@
         courseList.appendChild(li);
       }
 
-      const activeCourse = getActiveCourse();
-      if (activeCourse) {
-        const activeLecs = getLecturesByCourse(activeCourse.id);
-        document.getElementById('activeCourseName').textContent = activeCourse.name;
-        document.getElementById('activeLectureCount').textContent = `${activeLecs.length} files`;
+      const newChatTitleText = document.getElementById('newChatTitleText');
+      const coursePill = document.getElementById('coursePill');
+      if (state.chatMode === 'course') {
+        if (newChatTitleText) newChatTitleText.style.display = 'none';
+        if (coursePill) coursePill.style.display = 'flex';
+        const activeCourse = getActiveCourse();
+        if (activeCourse) {
+          const activeLecs = getLecturesByCourse(activeCourse.id);
+          document.getElementById('activeCourseName').textContent = activeCourse.name;
+          document.getElementById('activeLectureCount').textContent = `${activeLecs.length} files`;
+        }
+      } else {
+        if (coursePill) coursePill.style.display = 'none';
+        if (newChatTitleText) newChatTitleText.style.display = 'inline-block';
       }
 
       const allList = document.getElementById('allList');
@@ -1642,9 +1659,6 @@
       });
 
       if (fromRemote) {
-        if (state.chatMode === 'all' && state.allChats.length > 0 && !state.activeChatId) {
-          state.activeChatId = state.allChats[state.allChats.length - 1].id;
-        }
         if (state.chatMode === 'course') {
           const cChats = state.courseChats[state.activeCourseId] || [];
           if (cChats.length > 0 && !state.activeChatId) {
@@ -1687,6 +1701,7 @@
     };
 
     window.openCourseManager = () => {
+      if (state.chatMode !== 'course') return;
       hideFloatingContextMenu();
       updateAdminUi();
       const course = getActiveCourse();
