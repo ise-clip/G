@@ -199,12 +199,37 @@
     .plus-menu {
       position: absolute; bottom: 74px; left: 10%; background: var(--bg-card); border: 1px solid var(--border-color);
       border-radius: 16px; padding: 6px; display: none; flex-direction: column; gap: 4px;
-      min-width: 185px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65); z-index: 150;
+      min-width: 215px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65); z-index: 150;
     }
     @media (max-width: 768px) { .plus-menu { left: 14px; bottom: 70px; } }
     .plus-menu.show { display: flex; }
-    .plus-menu-item { background: transparent; border: none; color: var(--text-main); padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .plus-menu-item { background: transparent; border: none; color: var(--text-main); padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; gap: 8px; width: 100%; }
     .plus-menu-item:hover { background: var(--bg-input); }
+    .plus-sub-group {
+      display: none;
+      gap: 6px;
+      padding: 4px 6px 8px 6px;
+    }
+    .plus-sub-group.show { display: flex; }
+    .plus-sub-btn {
+      flex: 1;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 7px 6px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .plus-sub-btn:hover,
+    .plus-sub-btn:active {
+      background: var(--bright-blue);
+      border-color: var(--bright-blue);
+      color: #ffffff;
+    }
     .attached-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .preview-card { background: #1a2332; border: 1px solid #2e405e; color: #a8c7fa; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; display: flex; align-items: center; gap: 6px; }
     .preview-img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
@@ -508,14 +533,25 @@
       </div>
 
       <div class="plus-menu" id="plusMenu" onclick="event.stopPropagation()">
-        <button class="plus-menu-item" onclick="triggerTakePhoto()">
+        <button type="button" class="plus-menu-item" onclick="togglePlusSubGroup('photoSubGroup')">
           <span>📷</span>
           <span>Take Photo</span>
         </button>
-        <button class="plus-menu-item" onclick="triggerGallery()">
+        <div class="plus-sub-group" id="photoSubGroup">
+          <button type="button" class="plus-sub-btn" onclick="triggerTakePhoto('A')">GA</button>
+          <button type="button" class="plus-sub-btn" onclick="triggerTakePhoto('')">بێ گروپ</button>
+          <button type="button" class="plus-sub-btn" onclick="triggerTakePhoto('B')">GB</button>
+        </div>
+
+        <button type="button" class="plus-menu-item" onclick="togglePlusSubGroup('gallerySubGroup')">
           <span>🖼</span>
           <span>Choose from Gallery</span>
         </button>
+        <div class="plus-sub-group" id="gallerySubGroup">
+          <button type="button" class="plus-sub-btn" onclick="triggerGallery('A')">GA</button>
+          <button type="button" class="plus-sub-btn" onclick="triggerGallery('')">بێ گروپ</button>
+          <button type="button" class="plus-sub-btn" onclick="triggerGallery('B')">GB</button>
+        </div>
       </div>
 
       <input type="file" id="cameraInput" hidden accept="image/*" capture="environment" onchange="handleImageFiles(event, 'Camera')" />
@@ -678,6 +714,7 @@
       quickFiles: [],
       contextTarget: null,
       pendingGroup: '',
+      pendingUploadGroup: '',
       groupSlotsByScope: savedGroupSlotsByScope,
       isAdmin: localStorage.getItem('fb_ai_is_admin') === 'true',
       siteEnabled: localStorage.getItem('fb_ai_site_enabled') !== 'false',
@@ -839,6 +876,7 @@
       if (!confirm('Clear all messages in this chat? Your course, files, and chat title will remain.')) return;
       chat.messages = [];
       state.quickFiles = [];
+      state.pendingUploadGroup = '';
       renderQuickFiles();
       const scopeKey = getCurrentScopeKey();
       if (state.groupSlotsByScope[scopeKey]) {
@@ -1470,7 +1508,25 @@
     window.togglePlusMenu = e => {
       e.stopPropagation();
       hideFloatingContextMenu();
-      document.getElementById('plusMenu').classList.toggle('show');
+      const menu = document.getElementById('plusMenu');
+      const willShow = !menu.classList.contains('show');
+      menu.classList.toggle('show', willShow);
+      if (!willShow) hideAllPlusSubGroups();
+    };
+
+    function hideAllPlusSubGroups() {
+      const pSub = document.getElementById('photoSubGroup');
+      const gSub = document.getElementById('gallerySubGroup');
+      if (pSub) pSub.classList.remove('show');
+      if (gSub) gSub.classList.remove('show');
+    }
+
+    window.togglePlusSubGroup = id => {
+      const target = document.getElementById(id);
+      if (!target) return;
+      const isOpen = target.classList.contains('show');
+      hideAllPlusSubGroups();
+      if (!isOpen) target.classList.add('show');
     };
 
     function hideFloatingContextMenu() {
@@ -1481,13 +1537,17 @@
 
     window.closeFloatingMenusOnOutside = () => {
       const m = document.getElementById('plusMenu');
-      if (m && m.classList.contains('show')) m.classList.remove('show');
+      if (m && m.classList.contains('show')) {
+        m.classList.remove('show');
+        hideAllPlusSubGroups();
+      }
       const stack = document.getElementById('camFabStack');
       if (stack && stack.classList.contains('expanded')) stack.classList.remove('expanded');
       hideFloatingContextMenu();
     };
 
-    window.triggerTakePhoto = () => {
+    window.triggerTakePhoto = (groupTag = '') => {
+      state.pendingUploadGroup = groupTag === 'A' || groupTag === 'B' ? groupTag : '';
       closeFloatingMenusOnOutside();
       const cam = document.getElementById('cameraInput');
       if (cam) {
@@ -1496,7 +1556,8 @@
       }
     };
 
-    window.triggerGallery = () => {
+    window.triggerGallery = (groupTag = '') => {
+      state.pendingUploadGroup = groupTag === 'A' || groupTag === 'B' ? groupTag : '';
       closeFloatingMenusOnOutside();
       const gal = document.getElementById('galleryInput');
       if (gal) {
@@ -1747,6 +1808,7 @@
       state.chatMode = 'all';
       state.activeChatId = null;
       state.quickFiles = [];
+      state.pendingUploadGroup = '';
       document.getElementById('promptInput').value = '';
       document.getElementById('sidebar').classList.add('closed');
       renderQuickFiles();
@@ -1886,12 +1948,14 @@
     }
 
     window.handleImageFiles = async (e, sourceLabel) => {
+      const chosenGroup = state.pendingUploadGroup === 'A' || state.pendingUploadGroup === 'B' ? state.pendingUploadGroup : '';
       for (const file of Array.from(e.target.files)) {
         const { base64, mimeType, dataUrl } = await compressImageToBase64(file);
         state.quickFiles.push({
           name: file.name || `${sourceLabel}_question.jpg`,
           content: `[Question Image: ${file.name || sourceLabel}]`,
           isImage: true,
+          groupTag: chosenGroup,
           base64,
           mimeType,
           dataUrl
@@ -1908,10 +1972,11 @@
       state.quickFiles.forEach((f, idx) => {
         const chip = document.createElement('div');
         chip.className = 'preview-card';
+        const gBadge = (f.groupTag === 'A' || f.groupTag === 'B') ? `[G${f.groupTag}] ` : '';
         if (f.isImage && f.dataUrl) {
-          chip.innerHTML = `<img src="${f.dataUrl}" class="preview-img" alt="" /><span>${escapeHtml(f.name)}</span><span style="cursor:pointer;" onclick="removeQuickFile(${idx})">✕</span>`;
+          chip.innerHTML = `<img src="${f.dataUrl}" class="preview-img" alt="" /><span>${escapeHtml(gBadge + f.name)}</span><span style="cursor:pointer;" onclick="removeQuickFile(${idx})">✕</span>`;
         } else {
-          chip.innerHTML = `<span>📄 ${escapeHtml(f.name)}</span><span style="cursor:pointer;" onclick="removeQuickFile(${idx})">✕</span>`;
+          chip.innerHTML = `<span>📄 ${escapeHtml(gBadge + f.name)}</span><span style="cursor:pointer;" onclick="removeQuickFile(${idx})">✕</span>`;
         }
         box.appendChild(chip);
       });
@@ -1919,6 +1984,7 @@
 
     window.removeQuickFile = idx => {
       state.quickFiles.splice(idx, 1);
+      if (state.quickFiles.length === 0) state.pendingUploadGroup = '';
       renderQuickFiles();
       syncSendButtonState();
     };
@@ -2356,7 +2422,11 @@
       const rawText = input.value.trim();
       if (!rawText && state.quickFiles.length === 0) return;
 
-      const targetGroup = forcedGroup === 'A' || forcedGroup === 'B' ? forcedGroup : '';
+      const fileGroup = (state.quickFiles.find(f => f.groupTag === 'A' || f.groupTag === 'B') || {}).groupTag || '';
+      const targetGroup = (forcedGroup === 'A' || forcedGroup === 'B')
+        ? forcedGroup
+        : ((state.pendingUploadGroup === 'A' || state.pendingUploadGroup === 'B') ? state.pendingUploadGroup : fileGroup);
+
       const activeCourse = getActiveCourse();
       const courseName = activeCourse ? activeCourse.name : 'Course';
       const isCourseMode = state.chatMode === 'course';
@@ -2415,6 +2485,7 @@
       input.value = '';
       const currentQuickFiles = [...state.quickFiles];
       state.quickFiles = [];
+      state.pendingUploadGroup = '';
       renderQuickFiles();
       renderAll();
       saveChats();
