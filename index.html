@@ -124,11 +124,11 @@
     .msg-copy-row { display: flex; justify-content: flex-end; }
     .msg.ai { align-self: flex-start; width: 100%; padding: 6px 4px; }
     .loading-box {
-      display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px;
+      display: inline-flex; align-items: center; gap: 10px; padding: 8px 13px;
       background: rgba(30, 31, 34, 0.9); border: 1px solid var(--border-color);
-      border-radius: 14px; color: var(--text-main); font-size: 0.9rem;
+      border-radius: 14px; color: var(--text-main); font-size: 0.86rem;
     }
-    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.2); border-top-color: var(--bright-blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    .spinner { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, 0.2); border-top-color: var(--bright-blue); border-radius: 50%; animation: spin 0.7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .code-box { background: #101216; border: 1px solid var(--border-color); border-radius: 12px; margin: 10px 0; overflow: hidden; }
     .code-header { background: #181a20; border-bottom: 1px solid var(--border-color); padding: 7px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--text-muted); }
@@ -267,10 +267,6 @@
       transform: scale(0.92);
       background-color: var(--bright-blue);
       color: #ffffff;
-    }
-    .quick-cam-fab:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
     }
     .cam-overlay {
       position: fixed;
@@ -680,7 +676,6 @@
       chatMode: localStorage.getItem('fb_ai_chat_mode') || 'all',
       activeChatId: localStorage.getItem('fb_ai_active_chat_id') || null,
       quickFiles: [],
-      isGenerating: false,
       contextTarget: null,
       pendingGroup: '',
       groupSlotsByScope: savedGroupSlotsByScope,
@@ -699,6 +694,9 @@
     let firebaseConnected = false;
     let activeCamStream = null;
     let isOpeningCamera = false;
+
+    const requestQueue = [];
+    let isProcessingQueue = false;
 
     function getCurrentScopeKey() {
       if (state.chatMode === 'course') {
@@ -805,7 +803,7 @@
     }
 
     window.clearCurrentChatMessages = async () => {
-      if (!state.isAdmin || state.isGenerating) return;
+      if (!state.isAdmin) return;
       const chat = getActiveChat();
       if (!chat || !Array.isArray(chat.messages) || chat.messages.length === 0) return;
       if (!confirm('Clear all messages in this chat? Your course, files, and chat title will remain.')) return;
@@ -883,7 +881,7 @@
       padlock.addEventListener('click', () => {
         tapCount++;
         clearTimeout(tapResetTimer);
-        tapResetTimer = setTimeout(() => { tapCount = 0; }, 1200);
+        tapResetTimer = setTimeout(() => { tapCount = 0; }, 1000);
         if (tapCount >= 10) {
           tapCount = 0;
           window.openSettings();
@@ -981,7 +979,7 @@
     }
 
     window.handleMainCameraFabClick = () => {
-      if (!canAccessApp() || state.isGenerating) return;
+      if (!canAccessApp()) return;
       const stack = document.getElementById('camFabStack');
       if (!stack) return;
       if (!stack.classList.contains('expanded')) {
@@ -998,7 +996,7 @@
     };
 
     window.openInstantSnapCamera = async (groupTag = '') => {
-      if (!canAccessApp() || state.isGenerating || isOpeningCamera) return;
+      if (!canAccessApp() || isOpeningCamera) return;
       const stack = document.getElementById('camFabStack');
       if (stack) stack.classList.remove('expanded');
       state.pendingGroup = groupTag === 'A' || groupTag === 'B' ? groupTag : '';
@@ -1192,11 +1190,9 @@
     window.syncSendButtonState = () => {
       const input = document.getElementById('promptInput');
       const sendBtn = document.getElementById('sendBtn');
-      const camFab = document.getElementById('quickCamFab');
       const hasInput = Boolean(input.value.trim()) || state.quickFiles.length > 0;
-      sendBtn.disabled = state.isGenerating || !hasInput;
-      sendBtn.classList.toggle('ready', hasInput && !state.isGenerating);
-      if (camFab) camFab.disabled = state.isGenerating;
+      sendBtn.disabled = !hasInput;
+      sendBtn.classList.toggle('ready', hasInput);
     };
 
     function sanitizeChatsForRemote(chatsMapOrList) {
@@ -1300,7 +1296,6 @@
       saveLocalState();
       if (!firebaseConnected || !workspaceDocRef) return;
       try {
-        document.getElementById('syncStatus').textContent = 'Saving...';
         await setDoc(workspaceDocRef, {
           siteEnabled: state.siteEnabled,
           groupSlotsByScope: state.groupSlotsByScope,
@@ -1653,18 +1648,12 @@
           () => {
             hideFloatingContextMenu();
             state.activeCourseId = c.id;
-            localStorage.setItem('fb_ai_active_course', c.id);
             state.chatMode = 'course';
-            localStorage.setItem('fb_ai_chat_mode', 'course');
             const cChats = state.courseChats[c.id] || [];
             state.activeChatId = cChats.length ? cChats[cChats.length - 1].id : null;
-            if (state.activeChatId) {
-              localStorage.setItem('fb_ai_active_chat_id', state.activeChatId);
-            } else {
-              localStorage.removeItem('fb_ai_active_chat_id');
-            }
             document.getElementById('sidebar').classList.add('closed');
             renderAll();
+            saveChats();
           }
         );
         courseList.appendChild(li);
@@ -1699,11 +1688,10 @@
           () => {
             hideFloatingContextMenu();
             state.chatMode = 'all';
-            localStorage.setItem('fb_ai_chat_mode', 'all');
             state.activeChatId = chat.id;
-            localStorage.setItem('fb_ai_active_chat_id', chat.id);
             document.getElementById('sidebar').classList.add('closed');
             renderAll();
+            saveChats();
           }
         );
         allList.appendChild(li);
@@ -1727,14 +1715,13 @@
     window.startNewChat = () => {
       hideFloatingContextMenu();
       state.chatMode = 'all';
-      localStorage.setItem('fb_ai_chat_mode', 'all');
       state.activeChatId = null;
-      localStorage.removeItem('fb_ai_active_chat_id');
       state.quickFiles = [];
       document.getElementById('promptInput').value = '';
       document.getElementById('sidebar').classList.add('closed');
       renderQuickFiles();
       renderAll();
+      saveChats();
     };
 
     window.addNewCourse = async () => {
@@ -1747,7 +1734,7 @@
       state.activeCourseId = newC.id;
       state.chatMode = 'course';
       state.activeChatId = null;
-      await saveWorkspace();
+      await Promise.all([saveWorkspace(), saveChats()]);
       renderAll();
     };
 
@@ -2030,7 +2017,7 @@
         const div = document.createElement('div');
         div.className = 'msg ' + m.role;
         if (m.role === 'ai' && m.loading && !m.content) {
-          div.innerHTML = `<div class="loading-box"><span class="spinner"></span><span>Loading...</span></div>`;
+          div.innerHTML = `<div class="loading-box"><span class="spinner"></span><span>...</span></div>`;
         } else if (m.role === 'ai') {
           div.innerHTML = formatAiContent(m.content, m.groupTag || '');
         } else {
@@ -2282,8 +2269,58 @@
       };
     }
 
+    async function processRequestQueue() {
+      if (isProcessingQueue) return;
+      isProcessingQueue = true;
+
+      while (requestQueue.length > 0) {
+        const job = requestQueue.shift();
+        let lastSyncAt = 0;
+
+        try {
+          await runGeminiAnswerOnly(
+            job.systemPrompt,
+            job.priorMessages,
+            job.images,
+            job.userTurnText,
+            partialText => {
+              const parsed = parseQuestionAndAnswer(partialText, job.rawText || 'Question', job.hasImages);
+              if (job.hasImages && parsed.questionText) {
+                job.userMsg.questionText = parsed.questionText;
+              }
+              job.aiMsg.content = parsed.answerText;
+              if (job.targetGroup === 'A' || job.targetGroup === 'B') {
+                setGroupSlotValue(job.scopeKeyForMessage, job.targetGroup, extractCopyableCodeFromText(job.aiMsg.content));
+                syncBottomGroupCopyBar();
+              }
+              renderMessages();
+              syncClearChatButton();
+              const now = Date.now();
+              if (now - lastSyncAt > 120) {
+                lastSyncAt = now;
+                saveChats();
+              }
+            }
+          );
+        } catch (err) {
+          job.aiMsg.content = `Error: ${err.message}`;
+        } finally {
+          job.aiMsg.loading = false;
+          if (job.targetGroup === 'A' || job.targetGroup === 'B') {
+            setGroupSlotValue(job.scopeKeyForMessage, job.targetGroup, extractCopyableCodeFromText(job.aiMsg.content));
+            await Promise.all([saveChats(), saveWorkspace()]);
+          } else {
+            await saveChats();
+          }
+          renderAll();
+        }
+      }
+
+      isProcessingQueue = false;
+    }
+
     window.sendMessage = async (forcedGroup = '') => {
-      if (!canAccessApp() || state.isGenerating) return;
+      if (!canAccessApp()) return;
       const input = document.getElementById('promptInput');
       const rawText = input.value.trim();
       if (!rawText && state.quickFiles.length === 0) return;
@@ -2338,16 +2375,16 @@
         images: imageAttachments
       };
 
+      const aiMsg = { role: 'ai', content: '', groupTag: targetGroup, loading: true };
+      const priorMessages = chat.messages.slice();
+
       chat.messages.push(userMsg);
+      chat.messages.push(aiMsg);
 
       input.value = '';
       const currentQuickFiles = [...state.quickFiles];
       state.quickFiles = [];
       renderQuickFiles();
-
-      const aiMsg = { role: 'ai', content: '', groupTag: targetGroup, loading: true };
-      chat.messages.push(aiMsg);
-      state.isGenerating = true;
       renderAll();
       saveChats();
 
@@ -2392,48 +2429,22 @@ ${imageFormatInstruction}Carefully analyze every detail in the user's text, code
 
 ${contextText ? `Attached Files:\n${contextText}` : ''}`;
 
-      const priorMessages = chat.messages.slice(0, -2);
       const userTurnText = rawText || 'Carefully read and solve every detail shown in the attached image or file accurately and completely.';
 
-      let lastSyncAt = Date.now();
-      try {
-        await runGeminiAnswerOnly(
-          systemPrompt,
-          priorMessages,
-          images,
-          userTurnText,
-          partialText => {
-            const parsed = parseQuestionAndAnswer(partialText, rawText || 'Question', hasImages);
-            if (hasImages && parsed.questionText) {
-              userMsg.questionText = parsed.questionText;
-            }
-            aiMsg.content = parsed.answerText;
-            if (targetGroup === 'A' || targetGroup === 'B') {
-              setGroupSlotValue(scopeKeyForMessage, targetGroup, extractCopyableCodeFromText(aiMsg.content));
-              syncBottomGroupCopyBar();
-            }
-            renderMessages();
-            syncClearChatButton();
-            const now = Date.now();
-            if (now - lastSyncAt > 600) {
-              lastSyncAt = now;
-              saveChats();
-            }
-          }
-        );
-      } catch (err) {
-        aiMsg.content = `Error: ${err.message}`;
-      } finally {
-        aiMsg.loading = false;
-        state.isGenerating = false;
-        if (targetGroup === 'A' || targetGroup === 'B') {
-          setGroupSlotValue(scopeKeyForMessage, targetGroup, extractCopyableCodeFromText(aiMsg.content));
-          await Promise.all([saveChats(), saveWorkspace()]);
-        } else {
-          await saveChats();
-        }
-        renderAll();
-      }
+      requestQueue.push({
+        systemPrompt,
+        priorMessages,
+        images,
+        userTurnText,
+        rawText,
+        hasImages,
+        userMsg,
+        aiMsg,
+        targetGroup,
+        scopeKeyForMessage
+      });
+
+      processRequestQueue();
     };
 
     function showSettingsModalDirectly() {
