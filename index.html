@@ -700,10 +700,6 @@
     const requestQueue = [];
     let isProcessingQueue = false;
 
-    function makeMsgId(prefix = 'm') {
-      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    }
-
     async function requestScreenWakeLock() {
       try {
         if ('wakeLock' in navigator && !wakeLockSentinel) {
@@ -848,7 +844,7 @@
       if (state.groupSlotsByScope[scopeKey]) {
         state.groupSlotsByScope[scopeKey] = { A: '', B: '' };
       }
-      await Promise.all([saveChats(true), saveWorkspace()]);
+      await Promise.all([saveChats(), saveWorkspace()]);
       renderAll();
     };
 
@@ -1234,13 +1230,11 @@
         return chatsMapOrList.slice(-25).map(ch => ({
           ...ch,
           messages: (ch.messages || []).slice(-50).map(m => ({
-            id: m.id || '',
             role: m.role || 'user',
             content: m.content || '',
             questionText: m.questionText || '',
             groupTag: m.groupTag || '',
             loading: Boolean(m.loading),
-            createdAt: m.createdAt || 0,
             images: Array.isArray(m.images)
               ? m.images.map(img => ({
                   name: img.name || 'image.jpg',
@@ -1255,45 +1249,6 @@
         out[k] = sanitizeChatsForRemote(chatsMapOrList[k]);
       });
       return out;
-    }
-
-    function mergeMessagesList(localMsgs = [], remoteMsgs = []) {
-      const map = new Map();
-      const order = [];
-      const addMsg = (m, isRemote) => {
-        if (!m) return;
-        const key = m.id || `${m.role}_${m.createdAt || 0}_${(m.content || '').slice(0, 24)}`;
-        if (!map.has(key)) {
-          map.set(key, { ...m });
-          order.push(key);
-        } else {
-          const prev = map.get(key);
-          const preferRemote = isRemote && (!prev.loading || !m.loading) && ((m.content || '').length >= (prev.content || '').length);
-          map.set(key, preferRemote ? { ...prev, ...m } : { ...m, ...prev });
-        }
-      };
-      localMsgs.forEach(m => addMsg(m, false));
-      remoteMsgs.forEach(m => addMsg(m, true));
-      return order.map(k => map.get(k)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-    }
-
-    function mergeChatArrays(localArr = [], remoteArr = []) {
-      const map = new Map();
-      localArr.forEach(ch => { if (ch && ch.id) map.set(ch.id, ch); });
-      remoteArr.forEach(rCh => {
-        if (!rCh || !rCh.id) return;
-        if (!map.has(rCh.id)) {
-          map.set(rCh.id, rCh);
-        } else {
-          const lCh = map.get(rCh.id);
-          map.set(rCh.id, {
-            ...lCh,
-            ...rCh,
-            messages: mergeMessagesList(lCh.messages || [], rCh.messages || [])
-          });
-        }
-      });
-      return Array.from(map.values());
     }
 
     function saveLocalState() {
@@ -1350,14 +1305,10 @@
     function applyRemoteChats(remote) {
       if (!remote) return;
       if (remote.courseChats && typeof remote.courseChats === 'object') {
-        const merged = { ...state.courseChats };
-        Object.keys(remote.courseChats).forEach(cid => {
-          merged[cid] = mergeChatArrays(state.courseChats[cid] || [], remote.courseChats[cid] || []);
-        });
-        state.courseChats = merged;
+        state.courseChats = remote.courseChats;
       }
       if (Array.isArray(remote.allChats)) {
-        state.allChats = mergeChatArrays(state.allChats, remote.allChats);
+        state.allChats = remote.allChats;
       }
       if (remote.lastChatMode === 'course' || remote.lastChatMode === 'all') {
         state.chatMode = remote.lastChatMode;
@@ -1390,7 +1341,7 @@
       }
     }
 
-    async function saveChats(overwrite = false) {
+    async function saveChats() {
       saveLocalState();
       if (!firebaseConnected || !chatsDocRef) return;
       try {
@@ -1402,7 +1353,7 @@
           lastChatId: state.activeChatId,
           senderId: DEVICE_ID,
           updatedAt: Date.now()
-        }, overwrite ? undefined : { merge: true });
+        });
         document.getElementById('syncStatus').textContent = 'Live Synced';
       } catch (err) {
         document.getElementById('syncStatus').textContent = 'Sync Limit';
@@ -1636,7 +1587,7 @@
         const nextName = prompt('Rename item:', chat.title);
         if (nextName && nextName.trim()) {
           chat.title = nextName.trim();
-          await saveChats(true);
+          await saveChats();
           renderAll();
         }
       } else if (target.type === 'lecture') {
@@ -1667,7 +1618,7 @@
           state.activeCourseId = state.courses[0].id;
           if (state.chatMode === 'course') state.activeChatId = null;
         }
-        await Promise.all([saveWorkspace(), saveChats(true)]);
+        await Promise.all([saveWorkspace(), saveChats()]);
         renderAll();
       } else if (target.type === 'allChat') {
         if (!confirm('Are you sure you want to delete this item?')) return;
@@ -1676,7 +1627,7 @@
         if (state.chatMode === 'all' && state.activeChatId === target.id) {
           state.activeChatId = null;
         }
-        await Promise.all([saveChats(true), saveWorkspace()]);
+        await Promise.all([saveChats(), saveWorkspace()]);
         renderAll();
       } else if (target.type === 'lecture') {
         if (!confirm('Are you sure you want to delete this file?')) return;
@@ -2448,24 +2399,14 @@
         textParts.push(`[Attachments: ${nonImageFiles.map(f => f.name).join(', ')}]`);
       }
 
-      const nowTs = Date.now();
       const userMsg = {
-        id: makeMsgId('u'),
         role: 'user',
         content: textParts.join('\n\n'),
         questionText: imageAttachments.length > 0 ? (rawText || 'Question') : '',
-        images: imageAttachments,
-        createdAt: nowTs
+        images: imageAttachments
       };
 
-      const aiMsg = {
-        id: makeMsgId('a'),
-        role: 'ai',
-        content: '',
-        groupTag: targetGroup,
-        loading: true,
-        createdAt: nowTs + 1
-      };
+      const aiMsg = { role: 'ai', content: '', groupTag: targetGroup, loading: true };
       const priorMessages = chat.messages.slice();
 
       chat.messages.push(userMsg);
@@ -2486,7 +2427,7 @@
       const imageFormatInstruction = hasImages
         ? `Because an image is attached, start your response with:
 ---QUESTION---
-<Extract (Q1, ONLY Q2, REMOVE STRICTLY UI academic all and conditions, date, equations, etc.) exact exam footers, greetings/wishes, headers, including instructor marks, ministry/university/college/department names, names/signatures, numbers, outputs, overlays, page phone questions semester, subject, the time, year,>
+<Extract (Q1, ONLY Q2, REMOVE STRICTLY UI academic all and conditions, date, equations, etc.) exact exam footers, greetings/wishes, headers, including instructor marks, ministry/university/college/department names, names/signatures, numbers, outputs. overlays. page phone questions semester, subject, the time, year,>
 ---ANSWER---
 <complete solution ONLY without repeating the question>
 `
