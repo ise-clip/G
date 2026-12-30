@@ -126,9 +126,18 @@
     .code-box { background: #101216; border: 1px solid var(--border-color); border-radius: 12px; margin: 10px 0; overflow: hidden; }
     .code-header { background: #181a20; border-bottom: 1px solid var(--border-color); padding: 7px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--text-muted); }
     .code-footer { background: #181a20; border-top: 1px solid var(--border-color); padding: 7px 12px; }
-    .copy-code-btn { background: #252830; color: var(--text-main); border: 1px solid #353945; padding: 4px 10px; border-radius: 7px; font-size: 0.78rem; cursor: pointer; }
+    .copy-code-btn {
+      background: #252830; color: var(--text-main); border: 1px solid #353945;
+      padding: 4px 10px; border-radius: 7px; font-size: 0.78rem; cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
     .code-footer .copy-code-btn { width: 100%; display: block; }
-    .copy-code-btn:hover { background: var(--bright-blue); border-color: var(--bright-blue); color: #fff; }
+    .copy-code-btn.copied-flash,
+    .bottom-group-copy-btn.copied-flash {
+      background-color: var(--bright-blue) !important;
+      border-color: var(--bright-blue) !important;
+      color: #ffffff !important;
+    }
     .code-box pre { padding: 12px; overflow-x: auto; font-family: Consolas, monospace; font-size: 0.88rem; line-height: 1.5; margin: 0; color: #e6e7e9; }
     .input-wrapper { padding: 8px 10% 16px 10%; position: relative; flex-shrink: 0; }
     @media (max-width: 768px) { .input-wrapper { padding: 8px 14px 14px 14px; } }
@@ -146,8 +155,8 @@
     .bottom-group-chip {
       display: none;
       align-items: center;
-      background: #1e2128;
-      border: 1px solid rgba(43, 130, 246, 0.55);
+      background-color: var(--bg-input);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 999px;
       overflow: hidden;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
@@ -157,20 +166,17 @@
     }
     .bottom-group-copy-btn {
       background: transparent;
-      color: #e6e7e9;
+      color: var(--text-main);
       border: none;
       padding: 7px 14px;
       font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-    }
-    .bottom-group-copy-btn:active {
-      background: var(--bright-blue);
-      color: #ffffff;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
     .bottom-group-del-btn {
-      background: rgba(255, 138, 149, 0.16);
+      background: rgba(255, 138, 149, 0.14);
       color: #ff8a95;
       border: none;
       border-left: 1px solid var(--border-color);
@@ -216,11 +222,11 @@
       width: 54px;
       height: 54px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      background-color: #d6d8dc;
-      color: #0b0d10;
-      font-size: 1.05rem;
-      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      font-size: 1rem;
+      font-weight: 700;
       display: none;
       align-items: center;
       justify-content: center;
@@ -488,11 +494,11 @@
     <div class="input-wrapper">
       <div class="bottom-group-copy-bar" id="bottomGroupCopyBar">
         <div class="bottom-group-chip" id="groupAChip">
-          <button type="button" class="bottom-group-copy-btn" onclick="copyGroupAnswer('A', this)">Copy Group A</button>
+          <button type="button" class="bottom-group-copy-btn" onclick="copyGroupAnswer('A', this)">Copy GA</button>
           <button type="button" class="bottom-group-del-btn" id="delGroupABtn" onclick="deleteGroupAnswer('A')">✕</button>
         </div>
         <div class="bottom-group-chip" id="groupBChip">
-          <button type="button" class="bottom-group-copy-btn" onclick="copyGroupAnswer('B', this)">Copy Group B</button>
+          <button type="button" class="bottom-group-copy-btn" onclick="copyGroupAnswer('B', this)">Copy GB</button>
           <button type="button" class="bottom-group-del-btn" id="delGroupBBtn" onclick="deleteGroupAnswer('B')">✕</button>
         </div>
       </div>
@@ -703,6 +709,20 @@
       return text;
     }
 
+    function flashCopiedButton(btn) {
+      if (!btn) return;
+      if (!btn.dataset.origLabel) {
+        btn.dataset.origLabel = btn.textContent;
+      }
+      btn.textContent = 'Copied';
+      btn.classList.add('copied-flash');
+      clearTimeout(btn._flashTimer);
+      btn._flashTimer = setTimeout(() => {
+        btn.textContent = btn.dataset.origLabel;
+        btn.classList.remove('copied-flash');
+      }, 1000);
+    }
+
     function syncBottomGroupCopyBar() {
       const bar = document.getElementById('bottomGroupCopyBar');
       const chipA = document.getElementById('groupAChip');
@@ -726,9 +746,7 @@
       const val = state.groupSlots[groupLetter] || '';
       if (!val) return;
       navigator.clipboard.writeText(val).then(() => {
-        const prev = btn.textContent;
-        btn.textContent = 'Copied';
-        setTimeout(() => { btn.textContent = prev; }, 1300);
+        flashCopiedButton(btn);
       });
     };
 
@@ -1146,6 +1164,7 @@
             role: m.role || 'user',
             content: m.content || '',
             questionText: m.questionText || '',
+            groupTag: m.groupTag || '',
             loading: Boolean(m.loading),
             images: Array.isArray(m.images)
               ? m.images.map(img => ({
@@ -1831,9 +1850,7 @@
 
     window.copyTextDirect = (btn, textVal) => {
       navigator.clipboard.writeText(textVal || '').then(() => {
-        const prev = btn.textContent;
-        btn.textContent = 'Copied';
-        setTimeout(() => { btn.textContent = prev; }, 1400);
+        flashCopiedButton(btn);
       });
     };
 
@@ -1856,9 +1873,7 @@
       const val = el.value || '';
       if (!val) return;
       navigator.clipboard.writeText(val).then(() => {
-        const prev = btn.textContent;
-        btn.textContent = 'Copied';
-        setTimeout(() => { btn.textContent = prev; }, 1200);
+        flashCopiedButton(btn);
       });
     };
 
@@ -1868,14 +1883,13 @@
       if (!codeEl) return;
       const text = codeEl.textContent || '';
       navigator.clipboard.writeText(text).then(() => {
-        const prev = btn.textContent;
-        btn.textContent = 'Copied';
-        setTimeout(() => { btn.textContent = prev; }, 1400);
+        flashCopiedButton(btn);
       });
     };
 
-    function formatAiContent(rawContent) {
+    function formatAiContent(rawContent, groupTag = '') {
       const text = String(rawContent || '');
+      const copyLabel = (groupTag === 'A' || groupTag === 'B') ? `Copy G${groupTag}` : 'Copy';
       const fenceRegex = /```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g;
       const codeBlocks = [];
       let match;
@@ -1898,11 +1912,11 @@
         html += `
           <div class="code-box">
             <div class="code-header">
-              <span>All Questions</span>
+              <span>${groupTag === 'A' || groupTag === 'B' ? `Group ${groupTag} - All Questions` : 'All Questions'}</span>
             </div>
             <pre><code>${escapeHtml(combinedBody)}</code></pre>
             <div class="code-footer">
-              <button type="button" class="copy-code-btn" onclick="copyCodeBlock(this)">Copy</button>
+              <button type="button" class="copy-code-btn" data-orig-label="${copyLabel}" onclick="copyCodeBlock(this)">${copyLabel}</button>
             </div>
           </div>`;
         return html;
@@ -1918,14 +1932,15 @@
         if (i + 2 < parts.length) {
           const lang = (parts[i + 1] || 'code').trim() || 'code';
           const codeBody = parts[i + 2] || '';
+          const headerText = (groupTag === 'A' || groupTag === 'B') ? `G${groupTag} · ${escapeHtml(lang)}` : escapeHtml(lang);
           html += `
             <div class="code-box">
               <div class="code-header">
-                <span>${escapeHtml(lang)}</span>
+                <span>${headerText}</span>
               </div>
               <pre><code>${escapeHtml(codeBody)}</code></pre>
               <div class="code-footer">
-                <button type="button" class="copy-code-btn" onclick="copyCodeBlock(this)">Copy</button>
+                <button type="button" class="copy-code-btn" data-orig-label="${copyLabel}" onclick="copyCodeBlock(this)">${copyLabel}</button>
               </div>
             </div>`;
         }
@@ -1951,7 +1966,7 @@
         if (m.role === 'ai' && m.loading && !m.content) {
           div.innerHTML = `<div class="loading-box"><span class="spinner"></span><span>Loading...</span></div>`;
         } else if (m.role === 'ai') {
-          div.innerHTML = formatAiContent(m.content);
+          div.innerHTML = formatAiContent(m.content, m.groupTag || '');
         } else {
           if (Array.isArray(m.images) && m.images.length > 0) {
             const imgWrap = document.createElement('div');
@@ -1978,6 +1993,7 @@
             copyBtn.type = 'button';
             copyBtn.className = 'copy-code-btn';
             copyBtn.textContent = 'Copy';
+            copyBtn.dataset.origLabel = 'Copy';
             copyBtn.onclick = () => window.copyTextDirect(copyBtn, m.questionText);
             copyRow.appendChild(copyBtn);
             div.appendChild(copyRow);
@@ -2261,7 +2277,7 @@
       state.quickFiles = [];
       renderQuickFiles();
 
-      const aiMsg = { role: 'ai', content: '', loading: true };
+      const aiMsg = { role: 'ai', content: '', groupTag: targetGroup, loading: true };
       chat.messages.push(aiMsg);
       state.isGenerating = true;
       renderAll();
