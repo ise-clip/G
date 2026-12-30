@@ -734,6 +734,7 @@
         state.groupSlotsByScope[scopeKey] = { A: '', B: '' };
       }
       state.groupSlotsByScope[scopeKey][groupLetter] = String(value || '');
+      syncBottomGroupCopyBar();
     }
 
     function extractCopyableCodeFromText(rawText) {
@@ -799,7 +800,6 @@
     window.deleteGroupAnswer = async groupLetter => {
       if (!state.isAdmin) return;
       setGroupSlotValue(getCurrentScopeKey(), groupLetter, '');
-      syncBottomGroupCopyBar();
       await saveWorkspace();
     };
 
@@ -2300,7 +2300,6 @@
               job.aiMsg.content = parsed.answerText;
               if (job.targetGroup === 'A' || job.targetGroup === 'B') {
                 setGroupSlotValue(job.scopeKeyForMessage, job.targetGroup, extractCopyableCodeFromText(job.aiMsg.content));
-                syncBottomGroupCopyBar();
               }
               scheduleRenderMessages();
               syncClearChatButton();
