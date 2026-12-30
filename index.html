@@ -198,31 +198,37 @@
     }
     .plus-menu {
       position: absolute; bottom: 74px; left: 10%; background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: 16px; padding: 6px; display: none; flex-direction: column; gap: 4px;
-      min-width: 215px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65); z-index: 150;
+      border-radius: 16px; padding: 8px; display: none; flex-direction: column; gap: 8px;
+      min-width: 245px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65); z-index: 150;
     }
     @media (max-width: 768px) { .plus-menu { left: 14px; bottom: 70px; } }
     .plus-menu.show { display: flex; }
-    .plus-menu-item { background: transparent; border: none; color: var(--text-main); padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; gap: 8px; width: 100%; }
-    .plus-menu-item:hover { background: var(--bg-input); }
-    .plus-sub-group {
-      display: none;
+    .plus-row {
+      display: flex;
+      align-items: center;
       gap: 6px;
-      padding: 4px 6px 8px 6px;
     }
-    .plus-sub-group.show { display: flex; }
+    .plus-row-icon {
+      width: 26px;
+      text-align: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
     .plus-sub-btn {
       flex: 1;
       background: var(--bg-input);
       color: var(--text-main);
       border: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 7px 6px;
+      padding: 8px 10px;
       border-radius: 10px;
-      font-size: 0.8rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
       text-align: center;
+    }
+    .plus-sub-btn.main-btn {
+      flex: 1.4;
     }
     .plus-sub-btn:hover,
     .plus-sub-btn:active {
@@ -533,23 +539,16 @@
       </div>
 
       <div class="plus-menu" id="plusMenu" onclick="event.stopPropagation()">
-        <button type="button" class="plus-menu-item" onclick="togglePlusSubGroup('photoSubGroup')">
-          <span>📷</span>
-          <span>Take Photo</span>
-        </button>
-        <div class="plus-sub-group" id="photoSubGroup">
+        <div class="plus-row">
+          <span class="plus-row-icon">📷</span>
+          <button type="button" class="plus-sub-btn main-btn" onclick="triggerTakePhoto('')">Camera</button>
           <button type="button" class="plus-sub-btn" onclick="triggerTakePhoto('A')">GA</button>
-          <button type="button" class="plus-sub-btn" onclick="triggerTakePhoto('')">بێ گروپ</button>
           <button type="button" class="plus-sub-btn" onclick="triggerTakePhoto('B')">GB</button>
         </div>
-
-        <button type="button" class="plus-menu-item" onclick="togglePlusSubGroup('gallerySubGroup')">
-          <span>🖼</span>
-          <span>Choose from Gallery</span>
-        </button>
-        <div class="plus-sub-group" id="gallerySubGroup">
+        <div class="plus-row">
+          <span class="plus-row-icon">🖼</span>
+          <button type="button" class="plus-sub-btn main-btn" onclick="triggerGallery('')">Gallery</button>
           <button type="button" class="plus-sub-btn" onclick="triggerGallery('A')">GA</button>
-          <button type="button" class="plus-sub-btn" onclick="triggerGallery('')">بێ گروپ</button>
           <button type="button" class="plus-sub-btn" onclick="triggerGallery('B')">GB</button>
         </div>
       </div>
@@ -1508,25 +1507,7 @@
     window.togglePlusMenu = e => {
       e.stopPropagation();
       hideFloatingContextMenu();
-      const menu = document.getElementById('plusMenu');
-      const willShow = !menu.classList.contains('show');
-      menu.classList.toggle('show', willShow);
-      if (!willShow) hideAllPlusSubGroups();
-    };
-
-    function hideAllPlusSubGroups() {
-      const pSub = document.getElementById('photoSubGroup');
-      const gSub = document.getElementById('gallerySubGroup');
-      if (pSub) pSub.classList.remove('show');
-      if (gSub) gSub.classList.remove('show');
-    }
-
-    window.togglePlusSubGroup = id => {
-      const target = document.getElementById(id);
-      if (!target) return;
-      const isOpen = target.classList.contains('show');
-      hideAllPlusSubGroups();
-      if (!isOpen) target.classList.add('show');
+      document.getElementById('plusMenu').classList.toggle('show');
     };
 
     function hideFloatingContextMenu() {
@@ -1537,10 +1518,7 @@
 
     window.closeFloatingMenusOnOutside = () => {
       const m = document.getElementById('plusMenu');
-      if (m && m.classList.contains('show')) {
-        m.classList.remove('show');
-        hideAllPlusSubGroups();
-      }
+      if (m && m.classList.contains('show')) m.classList.remove('show');
       const stack = document.getElementById('camFabStack');
       if (stack && stack.classList.contains('expanded')) stack.classList.remove('expanded');
       hideFloatingContextMenu();
