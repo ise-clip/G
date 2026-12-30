@@ -121,7 +121,6 @@
     }
     .msg-images-grid { display: flex; flex-wrap: wrap; gap: 8px; }
     .msg-image-thumb { max-width: 210px; max-height: 210px; border-radius: 14px; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.14); cursor: pointer; display: block; }
-    .msg-copy-row { display: flex; justify-content: flex-end; }
     .msg.ai { align-self: flex-start; width: 100%; padding: 6px 4px; }
     .loading-box {
       display: inline-flex; align-items: center; gap: 10px; padding: 8px 13px;
@@ -1269,13 +1268,12 @@
           messages: (ch.messages || []).slice(-50).map(m => ({
             role: m.role || 'user',
             content: m.content || '',
-            questionText: m.questionText || '',
             groupTag: m.groupTag || '',
             loading: Boolean(m.loading),
             images: Array.isArray(m.images)
               ? m.images.map(img => ({
                   name: img.name || 'image.jpg',
-                  dataUrl: img.dataUrl && img.dataUrl.length < 95000 ? img.dataUrl : ''
+                  dataUrl: img.dataUrl && img.dataUrl.length < 250000 ? img.dataUrl : ''
                 }))
               : []
           }))
@@ -1975,12 +1973,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    window.copyTextDirect = (btn, textVal) => {
-      navigator.clipboard.writeText(textVal || '').then(() => {
-        flashCopiedButton(btn);
-      });
-    };
-
     window.cutApiKey = (slotIndex, btn) => {
       const el = document.getElementById(`geminiApiKey${slotIndex}`);
       if (!el) return;
@@ -2109,22 +2101,7 @@
             });
             div.appendChild(imgWrap);
           }
-          if (m.questionText) {
-            const qEl = document.createElement('div');
-            qEl.textContent = m.questionText;
-            div.appendChild(qEl);
-
-            const copyRow = document.createElement('div');
-            copyRow.className = 'msg-copy-row';
-            const copyBtn = document.createElement('button');
-            copyBtn.type = 'button';
-            copyBtn.className = 'copy-code-btn';
-            copyBtn.textContent = 'Copy';
-            copyBtn.dataset.origLabel = 'Copy';
-            copyBtn.onclick = () => window.copyTextDirect(copyBtn, m.questionText);
-            copyRow.appendChild(copyBtn);
-            div.appendChild(copyRow);
-          } else if (m.content) {
+          if (m.content) {
             const txtEl = document.createElement('div');
             txtEl.textContent = m.content;
             div.appendChild(txtEl);
@@ -2297,7 +2274,7 @@
       const recentHistory = historyMessages.slice(-8);
       const contents = recentHistory.map(m => ({
         role: m.role === 'ai' ? 'model' : 'user',
-        parts: [{ text: (m.role === 'user' && m.questionText) ? m.questionText : (m.content || ' ') }]
+        parts: [{ text: m.content || ' ' }]
       }));
 
       const lastParts = [];
@@ -2325,24 +2302,6 @@
       throw lastErr || new Error('All configured API keys failed.');
     }
 
-    function parseQuestionAndAnswer(rawOutput, fallbackQuestion, hasImages) {
-      const txt = String(rawOutput || '').trim();
-      if (!hasImages) {
-        return { questionText: '', answerText: txt };
-      }
-      const qMatch = txt.match(/---QUESTION---\s*([\s\S]*?)\s*---ANSWER---\s*([\s\S]*)/i);
-      if (qMatch) {
-        return {
-          questionText: (qMatch[1] || fallbackQuestion || '').trim(),
-          answerText: (qMatch[2] || '').trim()
-        };
-      }
-      return {
-        questionText: fallbackQuestion || 'Question from image',
-        answerText: txt
-      };
-    }
-
     async function processRequestQueue() {
       if (isProcessingQueue) return;
       isProcessingQueue = true;
@@ -2359,11 +2318,7 @@
             job.images,
             job.userTurnText,
             partialText => {
-              const parsed = parseQuestionAndAnswer(partialText, job.rawText || 'Question', job.hasImages);
-              if (job.hasImages && parsed.questionText) {
-                job.userMsg.questionText = parsed.questionText;
-              }
-              job.aiMsg.content = parsed.answerText;
+              job.aiMsg.content = String(partialText || '').trim();
               if (job.targetGroup === 'A' || job.targetGroup === 'B') {
                 setGroupSlotValue(job.scopeKeyForMessage, job.targetGroup, extractCopyableCodeFromText(job.aiMsg.content));
               }
@@ -2450,7 +2405,6 @@
       const userMsg = {
         role: 'user',
         content: textParts.join('\n\n'),
-        questionText: imageAttachments.length > 0 ? (rawText || 'Question') : '',
         images: imageAttachments
       };
 
@@ -2471,20 +2425,10 @@
       const lectures = isCourseMode ? getLecturesByCourse(state.activeCourseId) : [];
       const contextText = buildCourseLectureContext(lectures, currentQuickFiles, rawText);
       const images = currentQuickFiles.filter(f => f.isImage && f.base64);
-      const hasImages = images.length > 0;
-
-      const imageFormatInstruction = hasImages
-        ? `Because an image is attached, start your response with:
----QUESTION---
-<Extract (Q1, ONLY Q2, REMOVE STRICTLY UI academic all and conditions, date, equations, etc.) exact exam footers, greetings/wishes, headers, including instructor marks, ministry/university/college/department names, names/signatures, numbers, outputs. overlays. page phone questions semester, subject, the time, year,>
----ANSWER---
-<complete solution ONLY without repeating the question>
-`
-        : '';
 
       const systemPrompt = isCourseMode
         ? `You are a 100% lecture-cloned exam solver for "${courseName}".
-${imageFormatInstruction}MANDATORY CLONING RULES — FOLLOW EVERY SINGLE DETAIL FROM THE UPLOADED LECTURES:
+MANDATORY CLONING RULES — FOLLOW EVERY SINGLE DETAIL FROM THE UPLOADED LECTURES:
 1. EXACT LECTURE CLONE: Before writing a single line of code, inspect every example, lab code, class, method, and print statement in the uploaded course lecture files below. You MUST reuse the instructor's EXACT:
   - Class structure & constructor style (e.g., helper item/node/customer class with \`toString()\`, main class fields like \`array\`, \`top\`, \`capacity\`, \`front\`, \`rear\`, \`head\`, etc.)
   - Exact method names & modifiers (e.g., \`push\`, \`pop\`, \`peek\`, \`display\`, \`sum\`, \`enqueue\`, \`dequeue\`, \`insert\`, \`delete\`, \`search\`, etc.)
@@ -2494,30 +2438,28 @@ ${imageFormatInstruction}MANDATORY CLONING RULES — FOLLOW EVERY SINGLE DETAIL 
 2. FORBIDDEN BUILT-IN CLASSES: NEVER import or use \`java.util.Stack\`, \`java.util.LinkedList\`, \`java.util.ArrayList\`, \`java.util.Queue\`, or any built-in collection unless the instructor explicitly imported that exact class in the lecture files below. Always build the data structure manually using arrays or nodes exactly as in the lecture.
 3. COMPLETE & BUG-FREE LOGIC: Fulfill every single requirement and edge case asked in the exam question accurately.
 4. CLEAN OUTPUT ONLY:
-  - NEVER repeat or rewrite the question inside the answer.
+  - Do NOT transcribe or repeat the question.
   - NEVER write comments or explanations inside code (ONLY \`% Question 1\` or \`// Question 1\` if there are multiple questions).
-  - Put code inside a fenced code block (\`\`\`language ... \`\`\`).
+  - Put ALL code inside a single fenced code block (\`\`\`language ... \`\`\`).
   - Output ONLY the final solution with zero conversational text.
 
 Uploaded Course Lecture Files:
 ${contextText || 'No lecture files uploaded for this course yet.'}`
         : `You are a sharp, accurate, and comprehensive AI problem solver.
-${imageFormatInstruction}Carefully analyze every detail in the user's text, code, files, and images, understand the exact intent behind the question, and deliver ONLY the direct, complete, accurate answer from start to finish.
-- NEVER repeat or rewrite the question inside the answer.
+Carefully analyze every detail in the user's text, code, files, and images, and deliver ONLY the direct, complete, accurate answer from start to finish.
+- Do NOT transcribe or repeat the question.
 - NEVER write comments or explanations inside code (only "% Question 1", "% Question 2", etc. to separate questions).
 - If the answer is practical code, put each question's code inside a fenced code block (\`\`\`language ... \`\`\`).
 
 ${contextText ? `Attached Files:\n${contextText}` : ''}`;
 
-      const userTurnText = rawText || 'Carefully read and solve every detail shown in the attached image or file accurately and completely.';
+      const userTurnText = rawText || 'Solve every question shown in the attached image or file directly. Do not transcribe the question.';
 
       requestQueue.push({
         systemPrompt,
         priorMessages,
         images,
         userTurnText,
-        rawText,
-        hasImages,
         userMsg,
         aiMsg,
         targetGroup,
