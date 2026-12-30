@@ -694,9 +694,18 @@
     let firebaseConnected = false;
     let activeCamStream = null;
     let isOpeningCamera = false;
+    let renderMessagesRaf = null;
 
     const requestQueue = [];
     let isProcessingQueue = false;
+
+    function scheduleRenderMessages() {
+      if (renderMessagesRaf) return;
+      renderMessagesRaf = requestAnimationFrame(() => {
+        renderMessagesRaf = null;
+        renderMessages();
+      });
+    }
 
     function getCurrentScopeKey() {
       if (state.chatMode === 'course') {
@@ -2104,7 +2113,7 @@
       return parts.join('\n\n====================\n\n').slice(0, 48000);
     }
 
-    async function fetchWithTimeout(url, options, timeoutMs = 15000) {
+    async function fetchWithTimeout(url, options, timeoutMs = 30000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -2130,7 +2139,7 @@
             temperature: 0.1
           }
         })
-      }, 15000);
+      }, 30000);
 
       if (!res.ok) {
         let errMsg = `HTTP ${res.status}`;
@@ -2275,7 +2284,7 @@
 
       while (requestQueue.length > 0) {
         const job = requestQueue.shift();
-        let lastSyncAt = 0;
+        let lastSyncAt = Date.now();
 
         try {
           await runGeminiAnswerOnly(
@@ -2293,10 +2302,10 @@
                 setGroupSlotValue(job.scopeKeyForMessage, job.targetGroup, extractCopyableCodeFromText(job.aiMsg.content));
                 syncBottomGroupCopyBar();
               }
-              renderMessages();
+              scheduleRenderMessages();
               syncClearChatButton();
               const now = Date.now();
-              if (now - lastSyncAt > 120) {
+              if (now - lastSyncAt > 1200) {
                 lastSyncAt = now;
                 saveChats();
               }
